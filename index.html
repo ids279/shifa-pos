@@ -148,6 +148,32 @@
             margin-bottom: 6px;
             flex-shrink: 0;
         }
+        .bill-store-header-bar {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .bill-store-header-left {
+            text-align: left;
+            justify-self: start;
+        }
+        .bill-store-header-center {
+            text-align: center;
+            justify-self: center;
+            line-height: 1.25;
+        }
+        .bill-store-header-right {
+            text-align: right;
+            justify-self: end;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+        }
         .billing-grid-scroll-area {
             flex: 1 1 auto;
             min-height: 150px;
@@ -485,6 +511,32 @@
                 padding: 6px;
                 margin-bottom: 6px;
             }
+            .bill-store-header-bar {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 3px;
+                text-align: center;
+            }
+            .bill-store-header-left {
+                width: 100%;
+                text-align: left;
+                order: 1;
+            }
+            .bill-store-header-center {
+                width: 100%;
+                text-align: center;
+                order: 2;
+            }
+            .bill-store-header-right {
+                width: 100%;
+                align-items: center;
+                text-align: center;
+                order: 3;
+            }
+            .bill-store-hint-text {
+                display: none;
+            }
             .billing-grid-scroll-area {
                 min-height: 0 !important;
                 max-height: none !important;
@@ -746,14 +798,21 @@
             <div class="billing-sheet-wrapper">
                 <!-- TOP HEADER DETAILS: BILL NO, AUTO DATE, PAYMENT, CUSTOMER NAME, DOCTOR NAME -->
                 <div class="billing-top-header-box">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid #e2e8f0;">
-                        <div style="display:flex; align-items:center; gap:10px;">
-                            <span style="font-size: 16px; color: #0f766e; font-weight: bold;" id="billStoreHeaderName">SHIFA MEDICAL</span>
+                    <div class="bill-store-header-bar">
+                        <div class="bill-store-header-left">
+                            <span id="billStoreHeaderDlNo" style="display:none; font-size:11px; color:#0369a1; font-weight:bold; background:#e0f2fe; padding:2px 7px; border-radius:4px; border:1px solid #bae6fd;"></span>
+                        </div>
+                        <div class="bill-store-header-center">
+                            <div style="font-size: 17px; color: #0f766e; font-weight: bold; letter-spacing: 0.4px;" id="billStoreHeaderName">SHIFA MEDICAL</div>
+                            <div id="billStoreHeaderAddress" style="display:none; font-size:11px; color:#475569; margin-top:2px;"></div>
+                            <div id="billStoreHeaderPhone" style="display:none; font-size:10.5px; color:#0f766e; font-weight:600; margin-top:1px;"></div>
+                        </div>
+                        <div class="bill-store-header-right">
                             <span style="font-size: 11px;" id="editStoreLinkWrap">
                                 <a href="javascript:void(0)" onclick="switchTab('settingsTab')" style="color:#0284c7; text-decoration: none; font-weight: bold;">⚙️ Edit Store</a>
                             </span>
+                            <span class="bill-store-hint-text" style="font-size:10.5px; color:#64748b;">Medicine → <strong>Enter</strong> → <strong>Qty</strong> → <strong>Enter</strong></span>
                         </div>
-                        <span style="font-size:11.5px; color:#475569;">Type Medicine → <strong>Enter</strong> → Enter <strong>Qty</strong> → <strong>Enter</strong> for next row</span>
                     </div>
 
                     <div class="row" style="gap:10px; align-items:end;">
@@ -1226,13 +1285,25 @@
             </div>
 
                         <div id="adminStoreNameCard" class="card" style="border: 2px solid #0f766e;">
-                <div class="card-title">Pharmacy / Store Name Setup</div>
-                <p style="font-size: 12px; color: #64748b; margin-bottom: 8px;">The name set here will appear on the billing screen and printed invoice header.</p>
+                <div class="card-title">Pharmacy / Store Details Setup (Name, Address &amp; DL No.)</div>
+                <p style="font-size: 12px; color: #64748b; margin-bottom: 8px;">The Pharmacy Name, Store Address (in small letters below the name), and DL No. (top-left of bill) set here will appear on every printed bill.</p>
                 <div class="form-group">
                     <label>Pharmacy Name (Caps)</label>
                     <input type="text" id="storeNameSettingInput" placeholder="ENTER YOUR PHARMACY NAME" style="text-transform: uppercase; font-weight:bold; font-size: 15px; border: 2px solid #0f766e;" oninput="this.value = this.value.toUpperCase()">
                 </div>
-                <button type="button" class="btn btn-primary" onclick="saveStoreNameSetting()">Save Pharmacy Name</button>
+                <div class="form-group">
+                    <label>Store Address (Printed below Pharmacy Name in small letters)</label>
+                    <input type="text" id="storeAddressSettingInput" placeholder="ENTER STORE ADDRESS (E.G. NO. 12, MAIN ROAD, TIRUPPUR - 641601)" style="font-size: 13px; border: 1.5px solid #0f766e;" oninput="pharmacyStoreAddress = this.value.trim();">
+                </div>
+                <div class="form-group">
+                    <label>Phone Number (Optional — Printed below Address only if entered)</label>
+                    <input type="text" id="storePhoneSettingInput" placeholder="ENTER PHONE NUMBER (OPTIONAL, E.G. 9876543210)" style="font-size: 13px; border: 1.5px solid #0f766e;" oninput="pharmacyStorePhone = this.value.trim();">
+                </div>
+                <div class="form-group">
+                    <label>Drug License / DL No. (Printed on Top-Left of every Bill)</label>
+                    <input type="text" id="storeDlNoSettingInput" placeholder="ENTER DL NO (E.G. TN-TPR-20B-12345 / 21B-12346)" style="text-transform: uppercase; font-weight:bold; font-size: 13.5px; border: 1.5px solid #0284c7;" oninput="this.value = this.value.toUpperCase(); pharmacyStoreDlNo = this.value.trim();">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="saveStoreNameSetting()">💾 Save Pharmacy Details</button>
             </div>
 
             <div id="adminHistoryCard" class="card" style="border: 2px solid #16a34a;">
@@ -1338,6 +1409,15 @@
                     <input type="number" id="customBillNoInput" placeholder="Enter starting bill number">
                 </div>
                 <button type="button" class="btn btn-primary" onclick="updateBillSequence()">Update Serial Number</button>
+            </div>
+
+            <!-- ADMIN FRESH BILLING RESET (BILL #1 & CURRENT DATE) -->
+            <div id="adminResetBillingCard" class="card" style="border: 2px solid #d97706; background: #fffbeb;">
+                <div class="card-title" style="color:#b45309;">🔄 Reset Sales Bills to First Stage (Bill #1 &amp; Today's Date)</div>
+                <p style="font-size:12px; color:#475569; margin-bottom:10px;">
+                    Click below to reset <strong>Bill No to #1</strong>, set <strong>Date to Today's Current Date</strong>, and clear previous bill history so billing starts fresh from the very first bill. <em>(Stock, Suppliers &amp; Doctors remain safe).</em> Admin password is required to confirm.
+                </p>
+                <button type="button" class="btn btn-warning" style="width:100%; padding:11px; font-size:13.5px; border-radius:6px; background:#d97706;" onclick="openResetBillingPassModal()">🔐 Reset Bills to #1 &amp; Current Date</button>
             </div>
 
             <!-- ADMIN STOCK ZERO / NIL MANAGEMENT -->
@@ -1690,6 +1770,36 @@
     </div>
 </div>
 
+<!-- Modal: Admin Password Confirmation for Fresh Billing Reset -->
+<div id="resetBillingPassModal" class="modal" style="z-index: 520;">
+    <div class="modal-content" style="max-width:430px; border:3px solid #d97706;">
+        <div class="modal-header" style="background:#fffbeb; margin:-22px -22px 14px -22px; padding:14px 20px; border-radius:9px 9px 0 0;">
+            <h3 style="font-size:15.5px; color:#b45309;">🔐 Admin Password Required</h3>
+            <button type="button" class="close-btn" onclick="closeResetBillingPassModal()">&times;</button>
+        </div>
+
+        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:12.5px; color:#334155;">
+            <strong style="color:#b91c1c; display:block; margin-bottom:4px;">⚠️ This will reset billing to first-bill stage:</strong>
+            • Bill Serial Number → <strong>#1</strong><br>
+            • Billing Date → <strong>Today's Live Date (Auto)</strong><br>
+            • Sales Bill History &amp; Draft → <strong>Cleared</strong><br>
+            • Stock, Suppliers &amp; Doctors → <strong style="color:#15803d;">Safe (Not Changed)</strong>
+        </div>
+
+        <div class="form-group">
+            <label style="color:#0f766e; font-weight:bold;">Enter Admin Password to Confirm:</label>
+            <input type="password" id="resetBillingPassInput" placeholder="Enter Admin Password" style="text-align:center; font-size:16px; font-weight:bold; border:2px solid #d97706;" onkeydown="if(event.key==='Enter' || event.code==='NumpadEnter'){event.preventDefault(); event.stopPropagation(); confirmResetBillingToFirstStage();} else if(event.key==='Escape'){event.preventDefault(); event.stopPropagation(); closeResetBillingPassModal();}">
+        </div>
+
+        <p id="resetBillingPassError" style="color:#dc2626; font-size:12px; font-weight:bold; text-align:center; min-height:16px; margin-bottom:10px;"></p>
+
+        <div style="display:flex; gap:8px;">
+            <button type="button" id="btnConfirmResetBilling" class="btn btn-danger" style="flex:1.4; padding:10px; font-size:13.5px; border-radius:6px;" onclick="confirmResetBillingToFirstStage()">✅ OK — Reset to Bill #1</button>
+            <button type="button" class="btn btn-warning" style="flex:0.8; padding:10px; font-size:13px; border-radius:6px;" onclick="closeResetBillingPassModal()">Cancel [Esc]</button>
+        </div>
+    </div>
+</div>
+
 <iframe id="hiddenPrintFrame"></iframe>
 
 <script>
@@ -1814,6 +1924,9 @@
     let currentLoggedInRole = null;
 
     let pharmacyStoreName = safeGetItem('pharmacy_store_name') || 'SHIFA MEDICAL';
+    let pharmacyStoreAddress = safeGetItem('pharmacy_store_address') || '';
+    let pharmacyStoreDlNo = safeGetItem('pharmacy_store_dl_no') || '';
+    let pharmacyStorePhone = safeGetItem('pharmacy_store_phone') || '';
 
     let currentBillItems = [];
     let currentPurchaseInvoiceItems = [];
@@ -2109,9 +2222,13 @@
             pharmacy_wanted_list: manualWantedList,
             pharmacy_quick_products: quickProductsList,
             pharmacy_store_name: pharmacyStoreName,
+            pharmacy_store_address: pharmacyStoreAddress,
+            pharmacy_store_dl_no: pharmacyStoreDlNo,
+            pharmacy_store_phone: pharmacyStorePhone,
             pharmacy_admin_pass: adminPassword,
             pharmacy_user_pass: userPassword,
-            pharmacy_bill_seq: getNextSequentialBillNo()
+            pharmacy_bill_seq: getNextSequentialBillNo(),
+            pharmacy_bill_reset_at: Number(safeGetItem('pharmacy_bill_reset_at')) || 0
         };
     }
 
@@ -2244,7 +2361,18 @@
             doctors = (Array.isArray(data.pharmacy_doctors) ? data.pharmacy_doctors : Object.values(data.pharmacy_doctors)).filter(Boolean);
             try { window.localStorage.setItem('pharmacy_doctors', JSON.stringify(doctors)); } catch(e){}
         }
-        if (data.pharmacy_sales_history) {
+        const cloudResetAt = Number(data.pharmacy_bill_reset_at) || 0;
+        const localResetAt = Number(safeGetItem('pharmacy_bill_reset_at')) || 0;
+        if (cloudResetAt > localResetAt) {
+            memoryStorage['pharmacy_bill_reset_at'] = String(cloudResetAt);
+            try { window.localStorage.setItem('pharmacy_bill_reset_at', String(cloudResetAt)); } catch(e){}
+            if (data.pharmacy_sales_history) {
+                salesHistory = (Array.isArray(data.pharmacy_sales_history) ? data.pharmacy_sales_history : Object.values(data.pharmacy_sales_history)).filter(Boolean);
+            } else {
+                salesHistory = [];
+            }
+            try { window.localStorage.setItem('pharmacy_sales_history', JSON.stringify(salesHistory)); } catch(e){}
+        } else if (data.pharmacy_sales_history) {
             const cloudHistory = (Array.isArray(data.pharmacy_sales_history) ? data.pharmacy_sales_history : Object.values(data.pharmacy_sales_history)).filter(Boolean);
             salesHistory = mergeSalesHistory(salesHistory, cloudHistory);
             try { window.localStorage.setItem('pharmacy_sales_history', JSON.stringify(salesHistory)); } catch(e){}
@@ -2259,11 +2387,28 @@
             quickProductsList = rawQp.filter(Boolean);
             try { window.localStorage.setItem('pharmacy_quick_products', JSON.stringify(quickProductsList)); } catch(e){}
         }
+        let storeDetailsChanged = false;
         if (data.pharmacy_store_name) {
             pharmacyStoreName = data.pharmacy_store_name;
             try { window.localStorage.setItem('pharmacy_store_name', pharmacyStoreName); } catch(e){}
-            updateStoreNameUI();
+            storeDetailsChanged = true;
         }
+        if (data.pharmacy_store_address !== undefined && data.pharmacy_store_address !== null) {
+            pharmacyStoreAddress = String(data.pharmacy_store_address);
+            try { window.localStorage.setItem('pharmacy_store_address', pharmacyStoreAddress); } catch(e){}
+            storeDetailsChanged = true;
+        }
+        if (data.pharmacy_store_dl_no !== undefined && data.pharmacy_store_dl_no !== null) {
+            pharmacyStoreDlNo = String(data.pharmacy_store_dl_no);
+            try { window.localStorage.setItem('pharmacy_store_dl_no', pharmacyStoreDlNo); } catch(e){}
+            storeDetailsChanged = true;
+        }
+        if (data.pharmacy_store_phone !== undefined && data.pharmacy_store_phone !== null) {
+            pharmacyStorePhone = String(data.pharmacy_store_phone);
+            try { window.localStorage.setItem('pharmacy_store_phone', pharmacyStorePhone); } catch(e){}
+            storeDetailsChanged = true;
+        }
+        if (storeDetailsChanged) updateStoreNameUI();
         if (data.pharmacy_admin_pass) {
             adminPassword = String(data.pharmacy_admin_pass);
             try { window.localStorage.setItem('pharmacy_admin_pass', adminPassword); } catch(e){}
@@ -2539,26 +2684,74 @@
         return 'billingTab';
     }
 
+    function escapeHtmlText(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
     function updateStoreNameUI() {
         const topH = document.getElementById('appTopHeader');
         const loginH = document.getElementById('loginStoreTitle');
         const billH = document.getElementById('billStoreHeaderName');
+        const billAddrEl = document.getElementById('billStoreHeaderAddress');
+        const billPhoneEl = document.getElementById('billStoreHeaderPhone');
+        const billDlEl = document.getElementById('billStoreHeaderDlNo');
         const setInp = document.getElementById('storeNameSettingInput');
+        const addrInp = document.getElementById('storeAddressSettingInput');
+        const phoneInp = document.getElementById('storePhoneSettingInput');
+        const dlInp = document.getElementById('storeDlNoSettingInput');
+
         if (topH) topH.textContent = pharmacyStoreName;
         if (loginH) loginH.textContent = pharmacyStoreName;
         if (billH) billH.textContent = pharmacyStoreName;
+
+        const cleanAddr = (pharmacyStoreAddress || '').trim();
+        if (billAddrEl) {
+            billAddrEl.textContent = cleanAddr;
+            billAddrEl.style.display = cleanAddr ? 'block' : 'none';
+        }
+
+        const cleanPhone = (pharmacyStorePhone || '').trim();
+        if (billPhoneEl) {
+            billPhoneEl.textContent = cleanPhone ? ('Ph: ' + cleanPhone) : '';
+            billPhoneEl.style.display = cleanPhone ? 'block' : 'none';
+        }
+
+        const cleanDl = (pharmacyStoreDlNo || '').trim();
+        if (billDlEl) {
+            billDlEl.textContent = cleanDl ? ('DL No: ' + cleanDl) : '';
+            billDlEl.style.display = cleanDl ? 'inline-block' : 'none';
+        }
+
         if (setInp) setInp.value = pharmacyStoreName;
+        if (addrInp) addrInp.value = pharmacyStoreAddress || '';
+        if (phoneInp) phoneInp.value = pharmacyStorePhone || '';
+        if (dlInp) dlInp.value = pharmacyStoreDlNo || '';
         document.title = pharmacyStoreName + " - BILLING";
     }
 
     function saveStoreNameSetting() {
         if (currentLoggedInRole !== 'ADMIN') return alert('⛔ Admin access required!');
-        const name = (document.getElementById('storeNameSettingInput').value || '').trim().toUpperCase();
+        const name = (document.getElementById('storeNameSettingInput')?.value || '').trim().toUpperCase();
+        const addr = (document.getElementById('storeAddressSettingInput')?.value || '').trim();
+        const phone = (document.getElementById('storePhoneSettingInput')?.value || '').trim();
+        const dlNo = (document.getElementById('storeDlNoSettingInput')?.value || '').trim().toUpperCase();
         if (!name) return alert('Please enter a valid pharmacy / store name.');
+
         pharmacyStoreName = name;
+        pharmacyStoreAddress = addr;
+        pharmacyStorePhone = phone;
+        pharmacyStoreDlNo = dlNo;
+
         safeSetItem('pharmacy_store_name', name);
+        safeSetItem('pharmacy_store_address', addr);
+        safeSetItem('pharmacy_store_phone', phone);
+        safeSetItem('pharmacy_store_dl_no', dlNo);
         updateStoreNameUI();
-        alert('Pharmacy name saved!');
+        alert('✅ Pharmacy Name, Address, Phone & DL No. saved!');
     }
 
     function applyRolePermissionsUI() {
@@ -2571,6 +2764,7 @@
             'adminHistoryCard',
             'adminDateConfigCard',
             'adminBillSeqCard',
+            'adminResetBillingCard',
             'adminStockZeroCard'
         ];
 
@@ -5017,12 +5211,54 @@
             <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>Discount (${discPct}%):</span><span>- ₹${discAmt.toFixed(2)}</span></div>`;
         }
 
+        const cleanPrintName = (
+            pharmacyStoreName ||
+            safeGetItem('pharmacy_store_name') ||
+            document.getElementById('storeNameSettingInput')?.value ||
+            'SHIFA MEDICAL'
+        ).trim().toUpperCase();
+
+        const cleanPrintDl = (
+            pharmacyStoreDlNo ||
+            safeGetItem('pharmacy_store_dl_no') ||
+            document.getElementById('storeDlNoSettingInput')?.value ||
+            ''
+        ).trim().toUpperCase();
+
+        const cleanPrintAddr = (
+            pharmacyStoreAddress ||
+            safeGetItem('pharmacy_store_address') ||
+            document.getElementById('storeAddressSettingInput')?.value ||
+            ''
+        ).trim();
+
+        const cleanPrintPhone = (
+            pharmacyStorePhone ||
+            safeGetItem('pharmacy_store_phone') ||
+            document.getElementById('storePhoneSettingInput')?.value ||
+            ''
+        ).trim();
+
+        const dlTopLeftHtml = `<div class="dl-left">DL No: ${escapeHtmlText(cleanPrintDl || '-')}</div>`;
+        const addrBelowNameHtml = cleanPrintAddr
+            ? `<div class="store-addr">${escapeHtmlText(cleanPrintAddr)}</div>`
+            : '';
+        const phoneBelowAddrHtml = cleanPrintPhone
+            ? `<div class="store-phone">Ph: ${escapeHtmlText(cleanPrintPhone)}</div>`
+            : '';
+
         const receiptHTML = `<!DOCTYPE html><html><head><title>${pdfFilename}</title>
-            <style>*{box-sizing:border-box;font-family:sans-serif;}body{padding:10px;font-size:12px;}.header{text-align:center;border-bottom:2px solid #000;padding-bottom:5px;}
+            <style>*{box-sizing:border-box;font-family:sans-serif;}body{padding:10px;font-size:12px;color:#000;}
+            .header-card{border:1.5px solid #000;border-radius:4px;padding:6px 8px;margin-bottom:6px;}
+            .dl-left{text-align:left;font-size:10.5px;font-weight:bold;margin-bottom:3px;}
+            .header-center{text-align:center;}
+            .header-center h2{margin:0;font-size:18px;letter-spacing:0.5px;}
+            .store-addr{font-size:10.5px;font-weight:normal;color:#222;margin-top:2px;}
+            .store-phone{font-size:10.5px;font-weight:600;color:#111;margin-top:1px;}
             .meta{display:flex;justify-content:space-between;margin:6px 0;}table{width:100%;border-collapse:collapse;font-size:11px;}
             th,td{border-bottom:1px dashed #777;padding:4px 2px;text-align:center;}th{border-top:1px solid #000;border-bottom:1px solid #000;}
             .grand{display:flex;justify-content:space-between;font-size:14px;font-weight:bold;margin-top:5px;border-top:1px dashed #000;padding-top:5px;}</style></head>
-            <body><div class="header"><h2>${pharmacyStoreName}</h2></div>
+            <body><div class="header-card">${dlTopLeftHtml}<div class="header-center"><h2>${escapeHtmlText(cleanPrintName)}</h2>${addrBelowNameHtml}${phoneBelowAddrHtml}</div></div>
             <div class="meta"><div><strong>Bill No:</strong> #${billData.billNo}<br><strong>Customer:</strong> ${billData.customer}<br><strong>Mode:</strong> ${billData.paymentMode || 'CASH'}</div>
             <div style="text-align:right;"><strong>Date:</strong> ${billData.date}<br><strong>Doctor:</strong> ${billData.doctor || '-'}</div></div>
             <table><thead><tr><th style="text-align:left;">Item</th><th>Batch</th><th>Exp</th><th>Qty</th><th>Rate</th><th>GST</th><th style="text-align:right;">Total</th></tr></thead><tbody>${itemRows}</tbody></table>
@@ -5960,6 +6196,113 @@
     }
 
     // ==========================================
+    // ADMIN PASSWORD-PROTECTED FRESH BILLING RESET (BILL #1 & CURRENT DATE)
+    // ==========================================
+    function openResetBillingPassModal() {
+        if (currentLoggedInRole !== 'ADMIN') return alert('⛔ Admin access required!');
+        const modal = document.getElementById('resetBillingPassModal');
+        const passInp = document.getElementById('resetBillingPassInput');
+        const errEl = document.getElementById('resetBillingPassError');
+        if (!modal) return;
+        if (passInp) passInp.value = '';
+        if (errEl) errEl.textContent = '';
+        modal.style.display = 'block';
+        setTimeout(() => {
+            if (passInp) {
+                passInp.focus({ preventScroll: true });
+                passInp.select();
+            }
+        }, 30);
+    }
+
+    function closeResetBillingPassModal() {
+        const modal = document.getElementById('resetBillingPassModal');
+        if (modal) modal.style.display = 'none';
+        const passInp = document.getElementById('resetBillingPassInput');
+        const errEl = document.getElementById('resetBillingPassError');
+        if (passInp) passInp.value = '';
+        if (errEl) errEl.textContent = '';
+    }
+
+    function confirmResetBillingToFirstStage() {
+        if (currentLoggedInRole !== 'ADMIN') return alert('⛔ Admin access required!');
+        const passInp = document.getElementById('resetBillingPassInput');
+        const errEl = document.getElementById('resetBillingPassError');
+        const enteredPass = (passInp ? passInp.value : '').trim();
+
+        if (!enteredPass) {
+            if (errEl) errEl.textContent = '⚠️ Please enter Admin Password.';
+            if (passInp) passInp.focus();
+            return;
+        }
+
+        if (enteredPass !== adminPassword) {
+            if (errEl) errEl.textContent = '❌ Invalid Admin Password! Reset cancelled.';
+            if (passInp) {
+                passInp.value = '';
+                passInp.focus();
+            }
+            return;
+        }
+
+        isSavingLocally = true;
+        const todayStr = getTodayString();
+
+        // 1. Reset Date to Today's Live Date (Auto)
+        safeSetItem('pharmacy_date_mode', 'auto');
+        safeRemoveItem('pharmacy_manual_date');
+        const modeSel = document.getElementById('dateModeSelect');
+        if (modeSel) modeSel.value = 'auto';
+        toggleDateSetting();
+        const billDateEl = document.getElementById('billDate');
+        if (billDateEl) billDateEl.value = todayStr;
+
+        // 2. Clear Sales History & Reset Bill Number to #1
+        salesHistory = [];
+        const resetTs = Date.now();
+        safeSetItem('pharmacy_bill_reset_at', String(resetTs));
+        safeSetItem('pharmacy_sales_history', JSON.stringify([]));
+        updateBillSequenceAtomic(1);
+
+        // 3. Reset Sales Bill Form to First-Bill Stage
+        currentBillItems = [];
+        if (document.getElementById('custName')) document.getElementById('custName').value = '';
+        if (document.getElementById('docName')) document.getElementById('docName').value = '';
+        if (document.getElementById('billDiscount')) document.getElementById('billDiscount').value = '0';
+        if (document.getElementById('billPaymentMode')) document.getElementById('billPaymentMode').value = 'CASH';
+        if (document.getElementById('billMedSearchInput')) document.getElementById('billMedSearchInput').value = '';
+        if (document.getElementById('selectedMedInvIndex')) document.getElementById('selectedMedInvIndex').value = '';
+        if (document.getElementById('dispBatch')) document.getElementById('dispBatch').textContent = '-';
+        if (document.getElementById('dispExp')) document.getElementById('dispExp').textContent = '-';
+        if (document.getElementById('dispStockWrap')) document.getElementById('dispStockWrap').innerHTML = '<span id="dispStock">-</span>';
+        if (document.getElementById('dispTabUnitPrice')) document.getElementById('dispTabUnitPrice').textContent = '0.00';
+        if (document.getElementById('dispGstCell')) document.getElementById('dispGstCell').textContent = '0%';
+        if (document.getElementById('dispDiscCell')) document.getElementById('dispDiscCell').innerHTML = '<span style="color:#15803d;">YES</span>';
+        if (document.getElementById('itemTotalVal')) document.getElementById('itemTotalVal').textContent = '0.00';
+        if (document.getElementById('billQtyTabs')) document.getElementById('billQtyTabs').value = '';
+        renderBillTable();
+        syncBillingDate();
+
+        // 4. Refresh History & Audit Views to Today's Date
+        historyUserCustomRange = false;
+        historySearchFilterTerm = '';
+        if (document.getElementById('historySearchInput')) document.getElementById('historySearchInput').value = '';
+        if (document.getElementById('clearHistorySearchBtn')) document.getElementById('clearHistorySearchBtn').style.display = 'none';
+        if (document.getElementById('historyFromDate')) document.getElementById('historyFromDate').value = todayStr;
+        if (document.getElementById('historyToDate')) document.getElementById('historyToDate').value = todayStr;
+        if (document.getElementById('auditFromDate')) document.getElementById('auditFromDate').value = todayStr;
+        if (document.getElementById('auditToDate')) document.getElementById('auditToDate').value = todayStr;
+        renderHistory();
+        renderAuditRegister();
+
+        setTimeout(() => { isSavingLocally = false; }, 1500);
+
+        closeResetBillingPassModal();
+        flashShortcutToast(`✅ Reset Done! Bill #1 | Date: ${todayStr}`);
+        alert(`✅ Reset Complete!\n\n• Bill Number: #1\n• Billing Date: ${todayStr} (Current Date)\n• Sales Bill History cleared for a fresh start.\n• Stock Inventory, Suppliers & Doctors are safe.`);
+    }
+
+    // ==========================================
     // ADMIN STOCK ZERO / NIL MANAGEMENT
     // ==========================================
     let adminZeroSearchIdx = -1;
@@ -6684,6 +7027,7 @@ Proceed?`;
         closeSupplierModal();
         closeQuickProductMasterModal();
         closeEditStockModal();
+        closeResetBillingPassModal();
         ['liveSearchResults', 'batchPickerResults', 'purLiveSearchResults', 'doctorSearchResults', 'purSupplierDropdownList', 'wMedLiveSearchResults', 'wSupplierLiveSearchResults', 'qMedLiveSearchResults', 'adminZeroMedSearchResults', 'editStockSupplierResults'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
@@ -6702,6 +7046,11 @@ Proceed?`;
 
         if (keyName === 'Escape' || keyName === 'Esc' || keyCode === 27) {
             e.preventDefault();
+            const resetBillMod = document.getElementById('resetBillingPassModal');
+            if (resetBillMod && resetBillMod.style.display === 'block') {
+                closeResetBillingPassModal();
+                return;
+            }
             const editStockMod = document.getElementById('editStockModal');
             if (editStockMod && editStockMod.style.display === 'block') {
                 closeEditStockModal();
