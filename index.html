@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="theme-color" content="#0f766e">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#0f766e">
-    <title>SHIFA MEDICAL - MOBILE POS</title>
+    <meta name="apple-mobile-web-app-title" content="SHIFA MEDICAL">
+    <title>SHIFA MEDICAL - POS (PC & MOBILE)</title>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
@@ -251,6 +252,11 @@
         .badge-expired { background: #fee2e2; color: #b91c1c; border: 1px solid #f87171; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; }
         .badge-near-exp { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; }
         .badge-dead { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; }
+        .stock-group-row { cursor: pointer; }
+        .stock-group-row.expanded-group td { background-color: #f0fdfa; border-bottom: 1.5px solid #0f766e; }
+        .stock-batch-subrow td { background-color: #f8fafc; font-size: 12.5px; border-left: 3px solid #0284c7; }
+        .stock-batch-subrow:hover td { background-color: #e0f2fe; }
+        .stock-batch-pill { display: inline-block; background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10.5px; margin-left: 6px; }
 
         .total-banner { background: #f8fafc; padding: 12px; border-radius: 8px; border: 1.5px dashed #94a3b8; margin: 10px 0; font-size: 13px; }
         .total-line { display: flex; justify-content: space-between; margin-bottom: 4px; }
@@ -269,11 +275,11 @@
             bottom: auto !important;
             left: auto !important;
             right: auto !important;
-            width: 440px;
-            max-width: 92vw;
+            width: 540px;
+            max-width: 94vw;
             border-top: 2px solid #0f766e;
             border-radius: 8px;
-            max-height: 230px;
+            max-height: 270px;
             z-index: 9999 !important;
         }
         .live-search-item { padding: 8px 11px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: 13px; text-align: left; }
@@ -284,6 +290,24 @@
         .live-search-item small { display: block; font-size: 11px; color: #475569; margin-top: 2px; }
         .live-search-near-exp { background-color: #fff7ed !important; border-left: 4px solid #ea580c !important; }
         .live-search-expired { background-color: #fef2f2 !important; border-left: 4px solid #ef4444 !important; }
+        .live-search-group-header {
+            background: #e2e8f0;
+            color: #0f172a;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 800;
+            border-bottom: 1.5px solid #0f766e;
+            border-top: 1px solid #cbd5e1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+            user-select: none;
+        }
+        .live-search-batch-row {
+            padding: 7px 11px 7px 18px !important;
+            border-left: 4px solid #0284c7;
+        }
 
         .modal { display: none; position: fixed; z-index: 300; left: 0; top: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.55); overflow-y: auto; }
         .modal-content { background: white; margin: 5% auto; padding: 22px; border-radius: 12px; width: 92%; max-width: 540px; box-shadow: 0 12px 28px rgba(0,0,0,0.25); }
@@ -312,176 +336,345 @@
 
         #hiddenPrintFrame { display: none; }
 
-        /* =========================================================
-           ANDROID MOBILE RESPONSIVE & TOUCH-FRIENDLY ENHANCEMENTS
-           ========================================================= */
-        * { -webkit-tap-highlight-color: rgba(15, 118, 110, 0.18); }
-        button, .btn, .tab-btn, .role-choice-btn, .live-search-item { touch-action: manipulation; }
-
-        /* Mobile Quick Action Bar (replaces F1-F10 keyboard shortcuts on touch screens) */
-        .mobile-quick-bar {
+        .mobile-add-btn {
             display: none;
-            gap: 6px;
-            overflow-x: auto;
-            padding: 5px 2px;
-            width: 100%;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-        }
-        .mobile-quick-bar::-webkit-scrollbar { display: none; }
-        .m-quick-chip {
-            background: rgba(255, 255, 255, 0.16);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.32);
-            border-radius: 16px;
-            padding: 5px 11px;
-            font-size: 11.5px;
-            font-weight: 700;
-            white-space: nowrap;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-        .m-quick-chip:active {
-            background: #facc15;
-            color: #042f2e;
-        }
-
-        /* Mobile Touch Add Row Button inside Sales Bill */
-        .btn-mobile-add-row {
-            display: none;
-            background: #0f766e;
+            background: #16a34a;
             color: #ffffff;
             border: none;
             border-radius: 6px;
-            padding: 7px 11px;
+            padding: 6px 10px;
             font-size: 12px;
             font-weight: bold;
             cursor: pointer;
             white-space: nowrap;
         }
-
-        /* Android Thermal / Mobile Print Fallback Modal */
-        #mobileReceiptModal .modal-content {
-            max-width: 420px;
-            border: 3px solid #0f766e;
+        .table-scroll-wrap {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
         }
-        #mobileReceiptPreviewBox {
-            background: #ffffff;
-            border: 1.5px dashed #64748b;
-            border-radius: 8px;
+
+        /* ==========================================
+           GLOBAL COMPACT FIT (ZERO HORIZONTAL SCROLL ON PC & MOBILE)
+           ========================================== */
+        html, body {
+            max-width: 100vw;
+            overflow-x: hidden;
+        }
+        .header-top-flex, .tabs, .content {
+            max-width: 100% !important;
+        }
+        .content {
+            padding: 8px 10px;
+        }
+        .card {
             padding: 12px;
+            margin-bottom: 10px;
+        }
+        .card-title {
+            font-size: 14px;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+        }
+        .form-group {
+            margin-bottom: 7px;
+        }
+        input, select, textarea {
+            padding: 6px 8px;
+            font-size: 13px;
+        }
+        table {
+            width: 100%;
+            table-layout: auto;
             font-size: 12px;
-            max-height: 55vh;
-            overflow-y: auto;
-            margin-bottom: 12px;
+        }
+        th, td {
+            padding: 5px 4px;
+            word-break: break-word;
+        }
+        .pos-grid-table th, .pos-grid-table td {
+            padding: 4px 4px;
+            font-size: 12px;
+        }
+        /* Keep Purchase Invoice 15-column table neatly fitted on PC without horizontal scroll */
+        #purchaseTab table {
+            font-size: 11.5px;
+        }
+        #purchaseTab th, #purchaseTab td {
+            padding: 4px 3px;
+        }
+        #purchaseTab .row-disc-input {
+            width: 44px;
+            padding: 2px 3px;
+            font-size: 11px;
+        }
+        #purchaseTab .row-gst-select {
+            min-width: 50px;
+            padding: 2px 3px;
+            font-size: 11px;
+        }
+        #purchaseTab select[onchange*="updatePurchaseRowSchedule"] {
+            min-width: 96px !important;
+            font-size: 10.5px !important;
+            padding: 2px 3px !important;
+        }
+        .table-scroll-wrap, #billingGridScrollArea, #purchaseTab div[style*="overflow-x:auto"], #stockTab div[style*="overflow-x:auto"] {
+            overflow-x: hidden !important;
+        }
+
+        /* ==========================================
+           COMPACT FIT FOR TABLET & MOBILE (<= 900px)
+           ========================================== */
+        @media (max-width: 900px) {
+            .header { padding: 5px 8px 0 8px; }
+            .content { padding: 6px; }
+            .card { padding: 10px 8px; margin-bottom: 8px; }
+            .shortcut-hint-bar { display: none !important; }
+            /* Show ALL 6 tabs in a clean 3x2 grid — zero horizontal scroll */
+            .tabs {
+                display: grid !important;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 3px;
+                padding: 4px;
+                overflow-x: visible !important;
+                border-radius: 6px 6px 0 0;
+            }
+            .tab-btn {
+                min-width: 0 !important;
+                width: 100%;
+                padding: 7px 4px;
+                font-size: 11.5px;
+                white-space: normal;
+                line-height: 1.2;
+                border-radius: 5px;
+            }
         }
 
         @media (max-width: 768px) {
-            body { padding-bottom: env(safe-area-inset-bottom, 12px); }
+            body { font-size: 13px; }
+            .header h1 { font-size: 15.5px; }
+            .top-bar-row { gap: 5px; }
+            .cloud-status, .logout-pill { font-size: 10px; padding: 3px 8px; }
 
-            /* Hide desktop keyboard-only hint bar & show touch quick bar */
-            .shortcut-hint-bar { display: none !important; }
-            .mobile-quick-bar { display: flex !important; }
+            input, select, textarea { font-size: 14px !important; padding: 6px 7px; }
+            .btn { padding: 9px 10px; font-size: 13.5px; }
 
-            /* Prevent Android Chrome auto-zoom on input focus (requires >= 16px) */
-            input[type="text"], input[type="number"], input[type="password"], input[type="date"], select, textarea {
-                font-size: 16px !important;
-                min-height: 40px;
+            /* Compact 2-column grid for form rows on phone so forms stay short & fit on screen */
+            .row {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px !important;
             }
-            .row-gst-select, .row-disc-input {
-                font-size: 14px !important;
-                min-height: 34px;
-            }
-
-            /* Header & Tabs */
-            .header { padding: 8px 10px 0 10px; }
-            .header h1 { font-size: 16px; }
-            .top-bar-row { justify-content: space-between; gap: 6px; }
-            .tabs {
-                border-radius: 6px 6px 0 0;
-                -webkit-overflow-scrolling: touch;
-                scrollbar-width: none;
-            }
-            .tabs::-webkit-scrollbar { display: none; }
-            .tab-btn {
-                min-width: auto;
-                padding: 9px 11px;
-                font-size: 12px;
+            .row .form-group {
+                width: 100% !important;
+                min-width: 0 !important;
+                flex: none !important;
+                margin-bottom: 0 !important;
             }
 
-            .content { padding: 8px 8px 24px 8px; }
-            .card { padding: 12px 10px; border-radius: 8px; }
-
-            /* Stack form rows cleanly on mobile */
-            .row { flex-direction: column; gap: 8px; }
-            .row .form-group { width: 100%; flex: none !important; }
-
-            /* Sales Billing Sheet: Allow natural vertical scrolling on Android phones */
+            /* Sales Billing: Compact full-fit without any horizontal scroll */
             .billing-sheet-wrapper {
                 height: auto !important;
                 max-height: none !important;
-                min-height: auto !important;
+                min-height: 0 !important;
                 overflow: visible !important;
-                padding: 8px;
+                padding: 6px;
             }
-            .billing-top-header-box .row {
-                flex-direction: row;
-                flex-wrap: wrap;
-                gap: 6px;
-            }
-            .billing-top-header-box .row .form-group {
-                flex: 1 1 47% !important;
-                min-width: 130px;
+            .billing-top-header-box {
+                padding: 6px;
+                margin-bottom: 6px;
             }
             .billing-grid-scroll-area {
-                flex: none !important;
-                min-height: 190px;
-                max-height: 52vh;
-                overflow-x: auto;
-                overflow-y: auto;
-                -webkit-overflow-scrolling: touch;
+                min-height: 0 !important;
+                max-height: none !important;
+                overflow: visible !important;
+                border: none !important;
+                background: transparent !important;
             }
-            .pos-grid-table { min-width: 680px; }
-            .pos-grid-table th, .pos-grid-table td { padding: 6px 5px; font-size: 12px; }
-            .btn-mobile-add-row { display: inline-block !important; }
+            .pos-grid-table {
+                min-width: 0 !important;
+                width: 100% !important;
+                display: block;
+            }
+            .pos-grid-table thead {
+                display: block;
+                margin-bottom: 4px;
+            }
+            .pos-grid-table thead tr {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                background: #0f766e;
+                border-radius: 6px;
+                padding: 4px 6px;
+            }
+            .pos-grid-table thead th {
+                display: none;
+                border: none;
+                padding: 0;
+                position: static;
+            }
+            .pos-grid-table thead th:nth-child(2) {
+                display: block;
+                width: 100%;
+                min-width: 0 !important;
+            }
+            .pos-grid-table tbody, .pos-grid-table tfoot {
+                display: block;
+                width: 100%;
+            }
+            /* Added bill items as compact 2-line cards */
+            .pos-grid-table tbody tr {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 4px;
+                background: #ffffff;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                padding: 6px;
+                margin-bottom: 5px;
+            }
+            .pos-grid-table tbody td {
+                border: none !important;
+                padding: 1px 3px !important;
+                font-size: 12px;
+                text-align: left;
+            }
+            .pos-grid-table tbody td:nth-child(1) { width: auto; }
+            .pos-grid-table tbody td:nth-child(2) { flex: 1 1 70%; font-size: 13px; }
+            .pos-grid-table tbody td:nth-child(10) { width: auto; }
+
+            /* Active POS entry row as compact grid inside phone width */
+            .pos-active-entry-row {
+                position: static !important;
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 5px;
+                background: #f0fdfa !important;
+                border: 2px solid #0f766e !important;
+                border-radius: 8px;
+                padding: 7px;
+            }
+            .pos-active-entry-row td {
+                border: none !important;
+                padding: 2px !important;
+                background: transparent !important;
+                font-size: 12px;
+                text-align: left;
+            }
+            .pos-active-entry-row td:nth-child(1) { display: none; }
+            .pos-active-entry-row td:nth-child(2) { grid-column: 1 / -1; }
+            .pos-active-entry-row td:nth-child(6) input { width: 100% !important; }
+            .pos-active-entry-row td:nth-child(10) { grid-column: 1 / -1; text-align: right; }
             #activeRowStatusBadge { display: none !important; }
+            .mobile-add-btn { display: block !important; width: 100%; padding: 8px; font-size: 13.5px; }
 
-            /* Mobile Live Search Dropdown */
-            .live-search-results {
-                min-width: 100% !important;
-                max-width: 94vw !important;
-                max-height: 220px;
-            }
-            .live-search-item { padding: 11px 12px; font-size: 14px; }
-
-            /* Bottom Totals & Print Bar */
             .billing-bottom-footer {
                 flex-direction: column;
                 align-items: stretch;
-                gap: 8px;
-                padding: 10px;
+                gap: 6px;
+                padding: 8px;
             }
             .billing-summary-stats {
-                gap: 8px 14px;
-                font-size: 12.5px;
+                gap: 6px;
+                font-size: 12px;
+                justify-content: space-between;
             }
             .billing-grand-box {
-                justify-content: space-between;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+            }
+            .billing-grand-amount {
+                text-align: center;
+                font-size: 18px;
+            }
+            .billing-grand-box .btn {
+                width: 100% !important;
+                padding: 10px !important;
+                font-size: 14px !important;
+            }
+
+            /* Convert ALL other data tables (Purchase, Stock, Wanted, Dead/Expiry, Settings) to compact stacked cards — ZERO horizontal scroll */
+            #purchaseTab table, #stockTab table, #wantedTab table, #deadAlertTab table, #settingsTab table {
+                display: block;
                 width: 100%;
-                border-top: 1px dashed #cbd5e1;
-                padding-top: 8px;
+                border: none;
             }
-            .billing-grand-amount { font-size: 17px; }
+            #purchaseTab thead, #stockTab thead, #wantedTab thead, #deadAlertTab thead, #settingsTab thead {
+                display: none;
+            }
+            #purchaseTab tbody, #stockTab tbody, #wantedTab tbody, #deadAlertTab tbody, #settingsTab tbody {
+                display: block;
+                width: 100%;
+            }
+            #purchaseTab tbody tr, #stockTab tbody tr, #wantedTab tbody tr, #deadAlertTab tbody tr, #settingsTab tbody tr {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 4px 8px;
+                background: #ffffff;
+                border: 1px solid #cbd5e1;
+                border-radius: 7px;
+                padding: 7px 8px;
+                margin-bottom: 6px;
+            }
+            #purchaseTab tbody td, #stockTab tbody td, #wantedTab tbody td, #deadAlertTab tbody td, #settingsTab tbody td {
+                border: none !important;
+                padding: 2px 3px !important;
+                text-align: left !important;
+                font-size: 12px;
+                flex: 1 1 auto;
+            }
+            #purchaseTab tbody td:first-child, #stockTab tbody td:first-child, #wantedTab tbody td:first-child, #deadAlertTab tbody td:first-child {
+                flex: 1 1 100%;
+                font-size: 13px;
+                border-bottom: 1px dashed #e2e8f0 !important;
+                padding-bottom: 4px !important;
+                margin-bottom: 2px;
+            }
 
-            /* Modals fit Android viewport comfortably */
+            /* Live Search Dropdowns fit neatly inside phone screen */
+            .live-search-results {
+                min-width: 0 !important;
+                width: 100% !important;
+                max-width: 96vw !important;
+                max-height: 210px !important;
+            }
+            #activePosRow .live-search-results {
+                width: 94vw !important;
+                left: 3vw !important;
+                right: 3vw !important;
+                max-height: 220px !important;
+            }
+
+            /* Modals fit phone screen cleanly */
             .modal-content {
-                margin: 4% auto;
-                width: 95%;
-                padding: 16px 14px;
+                width: 96% !important;
+                max-width: 96vw !important;
+                margin: 10px auto !important;
+                padding: 12px !important;
             }
-            .btn { padding: 12px 14px; font-size: 15px; }
-        }
+            .modal-header {
+                margin: -12px -12px 10px -12px !important;
+                padding: 10px 12px !important;
+            }
 
+            .role-banner {
+                flex-direction: column;
+                gap: 6px;
+                text-align: center;
+                font-size: 12.5px;
+                padding: 8px;
+            }
+            .date-summary-box > div {
+                flex-direction: column;
+                gap: 3px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -529,16 +722,9 @@
             <div class="shortcut-hint-bar">
                 ⌨️ <strong>Shortcuts:</strong> [Ctrl+←/→] Pages | [F1] Customer | [F2] Medicine | [F3] Quick Stock | [F4] + Supplier | [F5] Auto-Import | [F6] + Doc | [F7] Logout | [F8] + Med/Pack | [Enter] Next Row | [F9] Save & Print | [F10] Stock Add
             </div>
-            <div class="mobile-quick-bar">
-                <button type="button" class="m-quick-chip" onclick="switchTab('billingTab'); setTimeout(()=>document.getElementById('billMedSearchInput')?.focus(), 50);">🔍 Search Med</button>
-                <button type="button" class="m-quick-chip" onclick="switchTab('billingTab'); setTimeout(openQuickStockModal, 40);">⚡ + Quick Stock</button>
-                <button type="button" class="m-quick-chip" onclick="switchTab('billingTab'); setTimeout(openDoctorModal, 40);">🩺 + Doc</button>
-                <button type="button" class="m-quick-chip" onclick="switchTab('purchaseTab'); setTimeout(openImportModal, 40);">📥 Import Bill</button>
-                <button type="button" class="m-quick-chip" onclick="switchTab('purchaseTab'); setTimeout(openQuickProductMasterModal, 40);">💊 + Med/Pack</button>
-                <button type="button" class="m-quick-chip" onclick="switchTab('purchaseTab'); setTimeout(openSupplierModal, 40);">🏢 + Supplier</button>
-            </div>
             <div class="top-bar-row">
-                <div id="cloudStatusBadge" class="cloud-status cloud-connected"><span class="sim-led"></span><span>System Ready</span></div>
+                <div id="cloudStatusBadge" class="cloud-status cloud-connected" style="cursor:pointer;" onclick="syncCloudInBackground(true)" title="Click to Sync with Cloud Now"><span class="sim-led"></span><span>System Ready</span></div>
+                <span style="font-size:10.5px; font-weight:bold; background:rgba(255,255,255,0.18); color:#facc15; padding:3px 8px; border-radius:10px;">v13 Compact Fit</span>
                 <button type="button" class="logout-pill" onclick="logoutFromApp()" title="Shortcut: F7">🚪 Logout [F7] (<span id="headerRoleBadge">ADMIN</span>)</button>
             </div>
         </div>
@@ -580,18 +766,18 @@
                         </div>
                         <div class="form-group" style="flex: 0.8; margin-bottom:0;">
                             <label style="color:#0f766e; font-weight:bold;">Payment</label>
-                            <select id="billPaymentMode" style="font-weight:bold; border: 2px solid #0f766e; padding:6px;" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('custName').focus();}">
+                            <select id="billPaymentMode" style="font-weight:bold; border: 2px solid #0f766e; padding:6px;" onkeydown="if(event.key==='Enter' || event.code==='NumpadEnter' || event.keyCode===13){event.preventDefault(); event.stopPropagation(); const c=document.getElementById('custName'); if(c){c.focus(); c.select();}}">
                                 <option value="CASH" selected>💵 CASH</option>
                                 <option value="UPI">📱 UPI</option>
                             </select>
                         </div>
                         <div class="form-group" style="flex: 1.25; margin-bottom:0;">
                             <label>Customer Name</label>
-                            <input type="text" id="custName" placeholder="WALK-IN / CUSTOMER NAME" style="text-transform: uppercase; padding:6px 8px;" oninput="this.value = this.value.toUpperCase()" onkeydown="if(event.key==='Enter'){event.preventDefault(); const ds = document.getElementById('doctorSearchResults'); if(ds) ds.style.display='none'; docDropdownIdx=-1; const dInp = document.getElementById('docName'); if(dInp){ dInp.focus(); dInp.select(); updateDocUpSymbolHint(); }}">
+                            <input type="text" id="custName" placeholder="WALK-IN / CUSTOMER NAME" style="text-transform: uppercase; padding:6px 8px;" oninput="this.value = this.value.toUpperCase()" onkeydown="if(event.key==='Enter' || event.code==='NumpadEnter' || event.keyCode===13){event.preventDefault(); event.stopPropagation(); const ds = document.getElementById('doctorSearchResults'); if(ds) ds.style.display='none'; docDropdownIdx=-1; const dInp = document.getElementById('docName'); if(dInp){ dInp.focus(); dInp.select(); updateDocUpSymbolHint(); }}">
                         </div>
                         <div class="form-group" style="flex: 1.35; margin-bottom:0;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
-                                <label style="margin:0;">Doctor Name <span id="docUpArrowBadge" style="display:none; background:#0f766e; color:#facc15; padding:1px 6px; border-radius:4px; font-size:10px; font-weight:bold; margin-left:4px;">+ Doc</span></button>
+                                <label style="margin:0;">Doctor Name <span id="docUpArrowBadge" style="display:none; background:#0f766e; color:#facc15; padding:1px 6px; border-radius:4px; font-size:10px; font-weight:bold; margin-left:4px;">+ Doc</span></label>
                                 <button type="button" id="btnAddDocModal" class="btn-warning" style="padding:1px 7px; font-size:10.5px; font-weight:bold;" onclick="openDoctorModal()" onkeydown="if(event.key==='ArrowDown' || event.key==='Enter'){ event.preventDefault(); event.stopPropagation(); const d=document.getElementById('docName'); if(d){ d.focus(); d.select(); } }">+ Doc [F6]</button>
                             </div>
                             <input type="text" id="docName" placeholder="DOCTOR NAME (↑/↓ + ENTER)" style="text-transform: uppercase; padding:6px 8px;" oninput="onDoctorTypeSearch(this.value)" onkeydown="onDoctorInputKeyDown(event)" autocomplete="off">
@@ -630,10 +816,11 @@
                                     <input type="text" id="billMedSearchInput" placeholder="TYPE MEDICINE NAME (↑/↓ + ENTER)..." style="text-transform: uppercase; font-weight:bold; border:2px solid #0f766e; font-size:13.5px; padding:6px 8px;" oninput="filterLiveMedicineSearch(this.value)" onkeydown="handleMedSearchKeyDown(event)" autocomplete="off">
                                     <input type="hidden" id="selectedMedInvIndex" value="">
                                     <div id="liveSearchResults" class="live-search-results"></div>
+                                    <div id="batchPickerResults" class="live-search-results" style="width:520px; border:2px solid #0284c7;"></div>
                                     <div id="expiryWarningBanner" style="display:none; color:#b91c1c; font-size:11px; font-weight:bold; margin-top:3px;">⚠️ EXPIRED! Cannot bill this item.</div>
                                     <div id="nearExpiryWarningBanner" style="display:none; color:#e11d48; font-size:11px; font-weight:bold; margin-top:3px;"></div>
                                 </td>
-                                <td id="dispBatch" style="font-weight:600; color:#0369a1;">-</td>
+                                <td id="dispBatch" style="font-weight:600; color:#0369a1; cursor:pointer;" title="Click to switch batch (if multiple batches available)" onclick="reopenBatchPickerIfMultiple(event)">-</td>
                                 <td id="dispExp" style="font-weight:600; color:#b45309;">-</td>
                                 <td id="dispStockWrap" style="font-weight:600; color:#15803d;"><span id="dispStock">-</span></td>
                                 <td>
@@ -644,8 +831,7 @@
                                 <td style="font-weight:bold; font-size:14.5px; color:#0f766e;">₹ <span id="itemTotalVal">0.00</span></td>
                                 <td style="font-size:11px; color:#0f766e; font-weight:bold;">
                                     <span id="activeRowStatusBadge">AUTO</span>
-                                    <button type="button" class="btn-mobile-add-row" onclick="addMedicineToBill()">+ Add</button>
-                                    <button type="button" id="btnAddMedToBill" style="display:none;" onclick="addMedicineToBill()"></button>
+                                    <button type="button" id="btnAddMedToBill" class="mobile-add-btn" onclick="addMedicineToBill()">+ Add</button>
                                 </td>
                             </tr>
                         </tfoot>
@@ -744,12 +930,16 @@
 
                 <div class="row">
                     <div class="form-group">
-                        <label>PACKS (10/15 for Tabs, 1 for ml/gm)</label>
-                        <input type="number" id="purTabPerStrip" value="10" min="1" oninput="liveCalcPurchaseEntry()" onkeydown="if(event.key==='Enter'){event.preventDefault(); const q=document.getElementById('purQtyStrips'); q.focus(); q.select();}">
+                        <label>PACKS (e.g. 10's, 15's, 1's)</label>
+                        <input type="text" inputmode="numeric" id="purTabPerStrip" value="10's" placeholder="10's" oninput="formatPackInputLive(this); liveCalcPurchaseEntry();" onblur="finalizePackInputOnBlur(this, 10); liveCalcPurchaseEntry();" onkeydown="handlePackInputKeyDown(event, this); if(event.key==='Enter'){event.preventDefault(); finalizePackInputOnBlur(this, 10); liveCalcPurchaseEntry(); const q=document.getElementById('purQtyStrips'); q.focus(); q.select();}">
                     </div>
                     <div class="form-group">
                         <label>QTY (Strips / Bottles)</label>
-                        <input type="number" id="purQtyStrips" placeholder="Qty" min="1" oninput="liveCalcPurchaseEntry()" onkeydown="if(event.key==='Enter'){event.preventDefault(); const d=document.getElementById('purItemDisc'); d.focus(); d.select();}">
+                        <input type="number" id="purQtyStrips" placeholder="Qty" min="0" oninput="liveCalcPurchaseEntry()" onkeydown="if(event.key==='Enter'){event.preventDefault(); const fq=document.getElementById('purFreeStrips'); fq.focus(); fq.select();}">
+                    </div>
+                    <div class="form-group">
+                        <label style="color:#15803d; font-weight:bold;">Free Qty (Offer)</label>
+                        <input type="number" id="purFreeStrips" value="0" min="0" placeholder="0" oninput="liveCalcPurchaseEntry()" onkeydown="if(event.key==='Enter'){event.preventDefault(); const d=document.getElementById('purItemDisc'); d.focus(); d.select();}" style="font-weight:bold; border:1.5px solid #16a34a; background:#f0fdf4; text-align:center; color:#15803d;">
                     </div>
                     <div class="form-group">
                         <label style="color:#b45309; font-weight:bold;">Disc % (Item)</label>
@@ -810,6 +1000,7 @@
                                 <th>Exp</th>
                                 <th>Pack</th>
                                 <th>QTY</th>
+                                <th>Free</th>
                                 <th>PTR</th>
                                 <th>MRP</th>
                                 <th>Disc %</th>
@@ -933,6 +1124,7 @@
                     <input type="text" id="wantedSearchInput" placeholder="🔍 SEARCH IN WANTED LIST..." style="text-transform: uppercase; font-size:12px; border:2px solid #0f766e; background:#f0fdfa;" oninput="tabRowHighlightIdx.wantedTableBody = -1; filterWantedListSearch(this.value)" onkeydown="if(event.key==='ArrowUp' && tabRowHighlightIdx.wantedTableBody <= 0){ event.preventDefault(); document.getElementById('wMedName').focus(); } else { handleTableSearchKeyDown(event, 'wantedTableBody', 'wanted'); }">
                 </div>
 
+                <div class="table-scroll-wrap">
                 <table>
                     <thead>
                         <tr>
@@ -945,6 +1137,7 @@
                     </thead>
                     <tbody id="wantedTableBody"></tbody>
                 </table>
+                </div>
             </div>
         </div>
 
@@ -969,6 +1162,7 @@
                     <button type="button" class="btn btn-danger" style="padding:6px 10px; font-size:11px;" onclick="filterAlertTab('dead')">Dead Stock (3+ Months)</button>
                 </div>
 
+                <div class="table-scroll-wrap">
                 <table>
                     <thead>
                         <tr>
@@ -983,6 +1177,7 @@
                     </thead>
                     <tbody id="deadAlertTableBody"></tbody>
                 </table>
+                </div>
             </div>
         </div>
 
@@ -1014,9 +1209,12 @@
             </div>
 
             <div id="adminCloudCard" class="card" style="border: 2px solid #0284c7; background: #f0f9ff;">
-                <div class="card-title" style="color: #0369a1;">☁️ Cloud Database Storage Sync (Firebase)</div>
+                <div class="card-title" style="color: #0369a1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                    <span>☁️ Cloud Database Storage Sync (Firebase)</span>
+                    <button type="button" id="btnToggleAutoCloudSync" class="btn-excel" style="background:#16a34a; font-size:11.5px; padding:4px 10px;" onclick="toggleAutoCloudSync()">🔄 Auto Live Sync: ON (5s)</button>
+                </div>
                 <p id="cloudDiagnosticText" style="font-size: 12px; color: #334155; margin-bottom: 10px;">
-                    Click below to upload all your stock and bill records to Firebase Cloud storage:
+                    Auto Live Sync is active — changes made on any device automatically sync every 5 seconds.
                 </p>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-cloud" onclick="forcePushAllToCloud()">☁️ Upload All Local Data to Cloud Now</button>
@@ -1234,8 +1432,8 @@
         </div>
         <div class="row">
             <div class="form-group">
-                <label>PACKS (e.g. 10, 15, 1 for ml/gm)</label>
-                <input type="number" id="qTabPerStrip" value="10" min="1" onkeydown="if(event.key==='Enter' || event.code==='NumpadEnter'){event.preventDefault(); event.stopPropagation(); focusQuickStockField('qStrips');}">
+                <label>PACKS (e.g. 10's, 15's, 1's)</label>
+                <input type="text" inputmode="numeric" id="qTabPerStrip" value="10's" placeholder="10's" oninput="formatPackInputLive(this)" onblur="finalizePackInputOnBlur(this, 10)" onkeydown="handlePackInputKeyDown(event, this); if(event.key==='Enter' || event.code==='NumpadEnter'){event.preventDefault(); event.stopPropagation(); finalizePackInputOnBlur(this, 10); focusQuickStockField('qStrips');}">
             </div>
             <div class="form-group">
                 <label>QTY (Strips / Bottles)</label>
@@ -1277,8 +1475,8 @@
             <input type="text" id="f8ProdNameInput" placeholder="E.G. DOLO 650 TAB / TONIC 200ML" style="text-transform: uppercase; font-weight:bold; border:2px solid #0f766e;" oninput="onF8ProdNameInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault(); const pk=document.getElementById('f8ProdPackInput'); if(pk){pk.focus(); pk.select();}}" autocomplete="off">
         </div>
         <div class="form-group">
-            <label style="color:#0f766e; font-weight:bold;">Packing (e.g. 10, 15 for Tabs | 1 for ml/gm/Bottle)</label>
-            <input type="number" id="f8ProdPackInput" value="10" min="1" style="font-weight:bold; font-size:15px;" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveQuickProductMaster();}">
+            <label style="color:#0f766e; font-weight:bold;">Packing (e.g. 10's, 15's, 1's)</label>
+            <input type="text" inputmode="numeric" id="f8ProdPackInput" value="10's" placeholder="10's" style="font-weight:bold; font-size:15px;" oninput="formatPackInputLive(this)" onblur="finalizePackInputOnBlur(this, 10)" onkeydown="handlePackInputKeyDown(event, this); if(event.key==='Enter'){event.preventDefault(); finalizePackInputOnBlur(this, 10); saveQuickProductMaster();}">
         </div>
         <button type="button" class="btn btn-success" onclick="saveQuickProductMaster()">💾 Save Medicine &amp; Packing [Enter]</button>
     </div>
@@ -1316,14 +1514,26 @@
 </div>
 
 <!-- Modal: F9 Discount & Print Confirmation -->
-<div id="f9DiscountModal" class="modal">
-    <div class="modal-content" style="max-width:420px; border:3px solid #0f766e;">
+<div id="f9DiscountModal" class="modal" style="z-index: 500;">
+    <div class="modal-content" style="max-width:440px; border:3px solid #0f766e;">
         <div class="modal-header" style="background:#f0fdfa; margin:-22px -22px 14px -22px; padding:14px 20px; border-radius:9px 9px 0 0;">
             <h3 style="font-size:16px; color:#0f766e;">🏷️ Discount & Bill Print [F9]</h3>
             <button type="button" class="close-btn" onclick="closeF9DiscountModal()">&times;</button>
         </div>
 
         <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:13px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <span>Customer:</span>
+                <strong id="f9ModalCustomer" style="color:#0f766e;">WALK-IN CUSTOMER</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <span>Doctor:</span>
+                <strong id="f9ModalDoctor">-</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px; padding-bottom:6px; border-bottom:1px dashed #cbd5e1;">
+                <span>Payment Mode:</span>
+                <strong id="f9ModalPayMode" style="color:#0369a1;">CASH</strong>
+            </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                 <span>Total Items:</span>
                 <strong id="f9ModalItemCount">0</strong>
@@ -1370,19 +1580,98 @@
     </div>
 </div>
 
-<!-- Modal: Mobile Receipt Preview / Print / Share -->
-<div id="mobileReceiptModal" class="modal" style="z-index: 500;">
-    <div class="modal-content">
-        <div class="modal-header" style="background:#f0fdfa; margin:-16px -14px 12px -14px; padding:12px 16px; border-radius:9px 9px 0 0;">
-            <h3 style="font-size:15px; color:#0f766e;">🧾 Bill Saved — Receipt</h3>
-            <button type="button" class="close-btn" onclick="closeMobileReceiptModal()">&times;</button>
+<!-- Modal: Edit Stock Item -->
+<div id="editStockModal" class="modal" style="z-index: 440;">
+    <div class="modal-content" style="max-width:560px; border:3px solid #0f766e;">
+        <div class="modal-header" style="background:#f0fdfa; margin:-22px -22px 14px -22px; padding:14px 20px; border-radius:9px 9px 0 0;">
+            <h3 style="font-size:16px; color:#0f766e;">✏️ Edit Stock Item</h3>
+            <button type="button" class="close-btn" onclick="closeEditStockModal()">&times;</button>
         </div>
-        <div id="mobileReceiptPreviewBox"></div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-success" style="flex:1;" onclick="triggerMobileNativePrint()">🖨️ Print / Save PDF</button>
-            <button type="button" class="btn btn-cloud" style="flex:1;" onclick="shareMobileReceiptText()">📤 Share (WhatsApp)</button>
+        <input type="hidden" id="editStockInvIndex" value="">
+
+        <div class="form-group">
+            <label style="color:#0f766e; font-weight:bold;">Medicine Name</label>
+            <input type="text" id="editStockName" placeholder="MEDICINE NAME" style="text-transform: uppercase; font-weight:bold; border:2px solid #0f766e;" oninput="this.value = this.value.toUpperCase()" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('editStockSupplier').focus();}">
         </div>
-        <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="closeMobileReceiptModal()">✅ Done / Next Bill</button>
+
+        <div class="row">
+            <div class="form-group" style="position:relative;">
+                <label>Supplier / Stockist (Live Search)</label>
+                <input type="text" id="editStockSupplier" placeholder="TYPE SUPPLIER NAME (↑/↓ + ENTER)..." style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase(); filterEditStockSupplierLiveSearch(this.value);" onkeydown="handleEditStockSupplierKeyDown(event)" autocomplete="off">
+                <div id="editStockSupplierResults" class="live-search-results" style="min-width:100%; z-index:9999;"></div>
+            </div>
+            <div class="form-group">
+                <label>Invoice No</label>
+                <input type="text" id="editStockInvNo" placeholder="INV NO" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('editStockBatch').focus();}">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label>Batch No</label>
+                <input type="text" id="editStockBatch" placeholder="BATCH NO" style="text-transform: uppercase; font-weight:bold;" oninput="this.value = this.value.toUpperCase()" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('editStockExp').focus();}">
+            </div>
+            <div class="form-group">
+                <label>Expiry (MM/YY)</label>
+                <input type="text" id="editStockExp" placeholder="MM/YY" maxlength="5" oninput="formatExpiryInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault(); const p=document.getElementById('editStockPack'); p.focus(); p.select();}">
+            </div>
+            <div class="form-group">
+                <label style="color:#0369a1; font-weight:bold;">Packing (10's / 15's / 1's)</label>
+                <input type="text" inputmode="numeric" id="editStockPack" value="10's" placeholder="10's" style="font-weight:bold; border:2px solid #0284c7; background:#f0f9ff;" oninput="formatPackInputLive(this); onEditStockPackOrStripsChange();" onblur="finalizePackInputOnBlur(this, 10); onEditStockPackOrStripsChange();" onkeydown="handlePackInputKeyDown(event, this); if(event.key==='Enter'){event.preventDefault(); finalizePackInputOnBlur(this, 10); onEditStockPackOrStripsChange(); const s=document.getElementById('editStockStrips'); s.focus(); s.select();}">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label style="color:#0f766e; font-weight:bold;">QTY (Strips / Packs)</label>
+                <input type="number" id="editStockStrips" min="0" step="any" value="0" style="font-weight:bold; border:2px solid #0f766e; background:#f0fdfa;" oninput="onEditStockPackOrStripsChange()" onkeydown="if(event.key==='Enter'){event.preventDefault(); const q=document.getElementById('editStockQty'); q.focus(); q.select();}">
+            </div>
+            <div class="form-group">
+                <label style="color:#15803d; font-weight:bold;">Total Tabs / Units</label>
+                <input type="number" id="editStockQty" min="0" value="0" style="font-weight:bold; border:2px solid #16a34a; background:#f0fdf4;" oninput="onEditStockTotalTabsChange()" onkeydown="if(event.key==='Enter'){event.preventDefault(); const r=document.getElementById('editStockPtr'); r.focus(); r.select();}">
+            </div>
+            <div class="form-group">
+                <label style="color:#0369a1; font-weight:bold;">Pur. Rate / PTR (₹)</label>
+                <input type="number" id="editStockPtr" min="0" step="0.01" placeholder="0.00" style="font-weight:bold;" oninput="updateEditStockLivePreview()" onkeydown="if(event.key==='Enter'){event.preventDefault(); const m=document.getElementById('editStockMrp'); m.focus(); m.select();}">
+            </div>
+            <div class="form-group">
+                <label style="color:#b45309; font-weight:bold;">MRP (₹ / Pack)</label>
+                <input type="number" id="editStockMrp" min="0" step="0.01" placeholder="0.00" style="font-weight:bold; border:2px solid #f59e0b; background:#fffbeb;" oninput="updateEditStockLivePreview()" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('editStockGst').focus();}">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label>GST %</label>
+                <select id="editStockGst" style="font-weight:bold;" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('editStockSchedule').focus();}">
+                    <option value="0">0%</option>
+                    <option value="2.5">2.5%</option>
+                    <option value="5">5%</option>
+                    <option value="12">12%</option>
+                    <option value="18">18%</option>
+                    <option value="28">28%</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Drug Schedule</label>
+                <select id="editStockSchedule" style="font-weight:bold;" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveEditedStockItem();}">
+                    <option value="NON-SCHEDULE">NON-SCHEDULE</option>
+                    <option value="SCHEDULE H">SCHEDULE H</option>
+                    <option value="SCHEDULE H1">SCHEDULE H1</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="editStockLivePreview" style="background:#f0fdfa; border:1.5px dashed #0f766e; border-radius:8px; padding:8px 12px; font-size:12.5px; margin-bottom:12px; color:#0f766e; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <span>Strips/Units: <strong id="editPrevStrips">0</strong></span>
+            <span>PTR / Unit: <strong>₹<span id="editPrevPtrUnit">0.00</span></strong></span>
+            <span>MRP / Unit: <strong>₹<span id="editPrevMrpUnit">0.00</span></strong></span>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+            <button type="button" id="btnSaveEditedStock" class="btn btn-success" style="flex:1.5;" onclick="saveEditedStockItem()">💾 Save Changes [Enter]</button>
+            <button type="button" class="btn btn-warning" style="flex:0.7;" onclick="closeEditStockModal()">Cancel [Esc]</button>
+        </div>
     </div>
 </div>
 
@@ -1395,14 +1684,30 @@
     let uploadedParsedRows = null;
     let lastUploadedFileName = '';
     let isSavingLocally = false;
+    let activeCloudWrites = 0;
+    let lastLocalWriteAt = 0;
+    let lastAppliedCloudRaw = '';
+    let isCloudPullInFlight = false;
+    let autoCloudSyncEnabled = true;
+    try {
+        if (window.localStorage.getItem('pharmacy_auto_cloud_sync') === 'off') {
+            autoCloudSyncEnabled = false;
+        }
+    } catch (e) {}
 
-    function fetchWithTimeout(url, options = {}, timeoutMs = 2500) {
+    function getNoCacheFirebaseUrl(baseUrl) {
+        const sep = baseUrl.includes('?') ? '&' : '?';
+        return `${baseUrl}${sep}t=${Date.now()}`;
+    }
+
+    function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
+        const mergedOptions = { cache: 'no-store', ...options };
         if (typeof AbortController === 'undefined') {
-            return fetch(url, options);
+            return fetch(url, mergedOptions);
         }
         const controller = new AbortController();
         const id = setTimeout(() => controller.abort(), timeoutMs);
-        return fetch(url, { ...options, signal: controller.signal })
+        return fetch(url, { ...mergedOptions, signal: controller.signal })
             .finally(() => clearTimeout(id));
     }
 
@@ -1419,33 +1724,55 @@
     function safeSetItem(key, value) {
         memoryStorage[key] = value;
         try { window.localStorage.setItem(key, value); } catch (e) {}
-        
+        lastLocalWriteAt = Date.now();
         let parsedVal = value;
         try { parsedVal = JSON.parse(value); } catch(e) {}
-        restWriteKey(key, parsedVal);
+        restWriteKey(key, parsedVal, 1);
     }
 
-    function restWriteKey(key, parsedVal) {
+    function restWriteKey(key, parsedVal, retriesLeft = 1) {
+        activeCloudWrites++;
+        lastLocalWriteAt = Date.now();
+        updateAllCloudBadges("SYNCING", "Syncing to Cloud...", "cloud-status cloud-syncing");
         fetchWithTimeout(`https://pharmacy-billing-5bdae-default-rtdb.asia-southeast1.firebasedatabase.app/pharmacy_data/${key}.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(parsedVal)
-        }, 3000)
+        }, 10000)
         .then(res => {
-            if (res.ok) {
-                isCloudReady = true;
-                updateAllCloudBadges("CONNECTED", "Cloud Live Sync Connected", "cloud-status cloud-connected");
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            isCloudReady = true;
+            lastAppliedCloudRaw = '';
+            const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            updateAllCloudBadges("CONNECTED", "Cloud Live Sync Connected", "cloud-status cloud-connected");
+            const diag = document.getElementById('cloudDiagnosticText');
+            if (diag) diag.textContent = `✅ Auto Live Sync ON — Last synced at ${nowTime}`;
+        })
+        .catch(() => {
+            if (retriesLeft > 0) {
+                setTimeout(() => restWriteKey(key, parsedVal, retriesLeft - 1), 2000);
+            } else {
+                updateAllCloudBadges("LOCAL", "Local Mode (Retry Pending)", "cloud-status cloud-local");
             }
         })
-        .catch(() => {});
+        .finally(() => {
+            activeCloudWrites = Math.max(0, activeCloudWrites - 1);
+            lastLocalWriteAt = Date.now();
+        });
     }
 
     function safeRemoveItem(key) {
         delete memoryStorage[key];
         try { window.localStorage.removeItem(key); } catch (e) {}
+        lastLocalWriteAt = Date.now();
+        activeCloudWrites++;
         fetchWithTimeout(`https://pharmacy-billing-5bdae-default-rtdb.asia-southeast1.firebasedatabase.app/pharmacy_data/${key}.json`, {
             method: 'DELETE'
-        }, 2500).catch(() => {});
+        }, 10000)
+        .finally(() => {
+            activeCloudWrites = Math.max(0, activeCloudWrites - 1);
+            lastLocalWriteAt = Date.now();
+        });
     }
 
     function safeLoadJSON(key, defaultVal) {
@@ -1481,15 +1808,69 @@
     let deadAlertFilterMode = 'all';
     let historySearchFilterTerm = '';
 
+    function parsePackNumber(val, fallback = 10) {
+        const digits = String(val ?? '').replace(/\D/g, '');
+        if (!digits) return fallback;
+        const n = parseInt(digits, 10);
+        return (!isNaN(n) && n >= 1) ? n : fallback;
+    }
+
+    function formatPackText(val, fallback = 10) {
+        return `${parsePackNumber(val, fallback)}'s`;
+    }
+
+    function formatPackInputLive(inputEl) {
+        if (!inputEl) return;
+        const digits = String(inputEl.value || '').replace(/\D/g, '');
+        if (!digits) {
+            inputEl.value = '';
+            return;
+        }
+        const cleanNum = String(Math.max(1, parseInt(digits, 10)));
+        inputEl.value = `${cleanNum}'s`;
+        try {
+            inputEl.setSelectionRange(cleanNum.length, cleanNum.length);
+        } catch (_) {}
+    }
+
+    function handlePackInputKeyDown(event, inputEl) {
+        if (!inputEl || event.key !== 'Backspace') return;
+        const val = String(inputEl.value || '');
+        const pos = inputEl.selectionStart ?? val.length;
+        const end = inputEl.selectionEnd ?? val.length;
+        const aposIdx = val.indexOf("'");
+        if (pos === end && aposIdx !== -1 && pos > aposIdx) {
+            event.preventDefault();
+            const digits = val.replace(/\D/g, '');
+            const nextDigits = digits.slice(0, -1);
+            inputEl.value = nextDigits ? `${nextDigits}'s` : '';
+            try {
+                inputEl.setSelectionRange(nextDigits.length, nextDigits.length);
+            } catch (_) {}
+            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    }
+
+    function finalizePackInputOnBlur(inputEl, fallback = 10) {
+        if (!inputEl) return;
+        const digits = String(inputEl.value || '').replace(/\D/g, '');
+        if (!digits) {
+            inputEl.value = `${fallback}'s`;
+        } else {
+            inputEl.value = `${Math.max(1, parseInt(digits, 10))}'s`;
+        }
+    }
+
     function isSingleUnitProduct(nameStr, packStr = '') {
         const combined = ((nameStr || '') + ' ' + (packStr || '')).toUpperCase();
-        return /(\b\d+\s*(ML|GM|GMS|GRAM|G|MG|MCG|LTR|KG)\b|\b(SYP|SYRUP|OINT|OINTMENT|CREAM|GEL|LOT|LOTION|DROP|DROPS|INJ|INJECTION|SUSP|SUSPENSION|SOLN|SOLUTION|POWDER|SPRAY|INHALER|WASH|SOAP|SHAMPOO)\b)/.test(combined);
+        if (/\b(TAB|TABS|TABLET|TABLETS|CAP|CAPS|CAPSULE|CAPSULES)\b/.test(combined)) return false;
+        return /(\b\d+\s*(ML|GM|GMS|GRAM|G|LTR|KG)\b|\b(SYP|SYRUP|OINT|OINTMENT|CREAM|GEL|LOT|LOTION|DROP|DROPS|INJ|INJECTION|SUSP|SUSPENSION|SOLN|SOLUTION|POWDER|SPRAY|INHALER|WASH|SOAP|SHAMPOO)\b)/.test(combined);
     }
 
     function normalizeInventoryUnitPacks() {
         let changed = false;
         inventory.forEach(med => {
-            if (!med) return;
+            if (!med || med.manualPackLocked) return;
             const currentPack = Number(med.tabPerStrip) || 10;
             if (currentPack > 1 && isSingleUnitProduct(med.name, '')) {
                 const approxBottles = Math.max(1, Math.round((Number(med.totalTablets) || 0) / currentPack));
@@ -1503,6 +1884,65 @@
         if (changed) {
             try { window.localStorage.setItem('pharmacy_inventory', JSON.stringify(inventory)); } catch(e){}
         }
+    }
+
+    function getMedicineGroupKey(rawName) {
+        let s = String(rawName || '').trim().toUpperCase();
+        if (!s) return '';
+        // Replace punctuation/separators with spaces
+        s = s.replace(/[\-\.\,\/\(\)\[\]\*_]+/g, ' ');
+        // Normalize "650 MG" or "650MG" -> "650" so "DOLO 650" and "DOLO 650MG" group together
+        s = s.replace(/\b(\d+(?:\.\d+)?)\s*MG\b/g, '$1');
+        // Remove trailing/standalone strip pack counts like 10'S, 15S, 1X10, 1X15
+        s = s.replace(/\b\d+\s*[Xx]\s*\d+\b/g, ' ');
+        s = s.replace(/\b\d+\s*'?\s*S\b/g, ' ');
+        // Remove generic tablet/capsule form words so "DOLO 650" and "DOLO 650 TAB" group together
+        // (Keep SYP, DROP, INJ, GEL, CREAM, OINT, ML, GM etc. distinct!)
+        s = s.replace(/\b(TAB|TABS|TABLET|TABLETS|CAP|CAPS|CAPSULE|CAPSULES|STRIP|STRIPS)\b/g, ' ');
+        // Collapse multiple spaces
+        s = s.replace(/\s+/g, ' ').trim();
+        return s || String(rawName || '').trim().toUpperCase();
+    }
+
+    function cleanupNilDuplicateBatches() {
+        if (!Array.isArray(inventory) || inventory.length === 0) return false;
+        const activeKeySet = new Set();
+        inventory.forEach(med => {
+            if (med && med.name && (Number(med.totalTablets) || 0) > 0) {
+                activeKeySet.add(getMedicineGroupKey(med.name));
+            }
+        });
+
+        const seenNilKeys = new Set();
+        const beforeLen = inventory.length;
+        const cleaned = [];
+
+        for (let i = 0; i < inventory.length; i++) {
+            const med = inventory[i];
+            if (!med) continue;
+            const gKey = getMedicineGroupKey(med.name);
+            const stockVal = Number(med.totalTablets) || 0;
+
+            if (stockVal > 0) {
+                cleaned.push(med);
+            } else {
+                // If another batch of the same medicine has stock > 0, automatically remove this NIL batch
+                if (activeKeySet.has(gKey)) {
+                    continue;
+                }
+                // If all batches of this medicine are NIL, keep only 1 entry for Wanted List (no duplicates)
+                if (!seenNilKeys.has(gKey)) {
+                    seenNilKeys.add(gKey);
+                    cleaned.push(med);
+                }
+            }
+        }
+
+        if (cleaned.length !== beforeLen) {
+            inventory = cleaned;
+            return true;
+        }
+        return false;
     }
 
     function updateAllCloudBadges(state, labelText, className) {
@@ -1660,41 +2100,87 @@
         };
     }
 
+    function updateAutoCloudSyncUI() {
+        const btn = document.getElementById('btnToggleAutoCloudSync');
+        const diag = document.getElementById('cloudDiagnosticText');
+        if (btn) {
+            if (autoCloudSyncEnabled) {
+                btn.textContent = '🔄 Auto Live Sync: ON (5s)';
+                btn.style.background = '#16a34a';
+            } else {
+                btn.textContent = '⏸️ Auto Live Sync: OFF';
+                btn.style.background = '#64748b';
+            }
+        }
+        if (diag && !diag.textContent.includes('Last synced')) {
+            diag.textContent = autoCloudSyncEnabled
+                ? 'Auto Live Sync is active — changes made on any device automatically sync every 5 seconds.'
+                : 'Auto Live Sync is paused. Click the button above to enable automatic 5-second sync.';
+        }
+    }
+
+    function toggleAutoCloudSync() {
+        autoCloudSyncEnabled = !autoCloudSyncEnabled;
+        try { window.localStorage.setItem('pharmacy_auto_cloud_sync', autoCloudSyncEnabled ? 'on' : 'off'); } catch (e) {}
+        updateAutoCloudSyncUI();
+        if (autoCloudSyncEnabled) {
+            syncCloudInBackground(true);
+            flashShortcutToast('🔄 Auto Live Sync: ON');
+        } else {
+            flashShortcutToast('⏸️ Auto Live Sync: OFF');
+        }
+    }
+
     function forcePushAllToCloud() {
+        activeCloudWrites++;
+        lastLocalWriteAt = Date.now();
         updateAllCloudBadges("SYNCING", "Uploading to Cloud...", "cloud-status cloud-syncing");
         const payload = getFullCloudPayload();
         fetchWithTimeout(FIREBASE_REST_URL, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
-        }, 5000)
+        }, 12000)
         .then(res => {
             if (!res.ok) throw new Error("HTTP Status " + res.status + " (Check Firebase Rules)");
             isCloudReady = true;
+            lastAppliedCloudRaw = '';
+            const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             updateAllCloudBadges("CONNECTED", "Cloud Live Sync Connected", "cloud-status cloud-connected");
+            const diag = document.getElementById('cloudDiagnosticText');
+            if (diag) diag.textContent = `✅ Uploaded to Cloud at ${nowTime} — Other devices will auto-update within 5s!`;
             alert("✅ All stock and bill data have been uploaded to Firebase Cloud successfully!");
         })
         .catch(err => {
             updateAllCloudBadges("LOCAL", "Local Mode Active", "cloud-status cloud-local");
             alert("❌ Cloud Upload Failed! Check internet connection or Firebase Rules.\n\nError: " + err.message);
+        })
+        .finally(() => {
+            activeCloudWrites = Math.max(0, activeCloudWrites - 1);
+            lastLocalWriteAt = Date.now();
         });
     }
 
     function forcePullFromCloud() {
         updateAllCloudBadges("SYNCING", "Downloading from Cloud...", "cloud-status cloud-syncing");
-        fetchWithTimeout(FIREBASE_REST_URL, {}, 5000)
+        fetchWithTimeout(getNoCacheFirebaseUrl(FIREBASE_REST_URL), {}, 12000)
             .then(res => {
                 if (!res.ok) throw new Error("HTTP Status " + res.status);
-                return res.json();
+                return res.text();
             })
-            .then(data => {
+            .then(rawText => {
+                const data = rawText ? JSON.parse(rawText) : null;
                 if (!data) {
                     updateAllCloudBadges("CONNECTED", "Cloud Connected (Empty)", "cloud-status cloud-connected");
                     return alert("No data found in Cloud yet. Click 'Upload All Local Data' first.");
                 }
                 isCloudReady = true;
+                lastAppliedCloudRaw = rawText;
+                const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 updateAllCloudBadges("CONNECTED", "Cloud Live Sync Connected", "cloud-status cloud-connected");
-                applyCloudSnapshot(data);
+                const diag = document.getElementById('cloudDiagnosticText');
+                if (diag) diag.textContent = `✅ Downloaded latest data from Cloud at ${nowTime}`;
+                applyCloudSnapshot(data, true);
                 alert("✅ Latest data downloaded and updated from Cloud!");
             })
             .catch(err => {
@@ -1724,33 +2210,38 @@
         });
     }
 
-    function applyCloudSnapshot(data) {
-        if (!data || isSavingLocally) return;
-        if (data.pharmacy_inventory) {
-            inventory = Array.isArray(data.pharmacy_inventory) ? data.pharmacy_inventory : Object.values(data.pharmacy_inventory);
+    function applyCloudSnapshot(data, forceApply = false) {
+        if (!data) return;
+        if (!forceApply && (isSavingLocally || activeCloudWrites > 0)) return;
+        if (data.pharmacy_inventory !== undefined) {
+            const rawInv = Array.isArray(data.pharmacy_inventory) ? data.pharmacy_inventory : (data.pharmacy_inventory ? Object.values(data.pharmacy_inventory) : []);
+            inventory = rawInv.filter(item => item && typeof item === 'object');
             normalizeInventoryUnitPacks();
+            cleanupNilDuplicateBatches();
             try { window.localStorage.setItem('pharmacy_inventory', JSON.stringify(inventory)); } catch(e){}
         }
         if (data.pharmacy_suppliers) {
-            suppliers = Array.isArray(data.pharmacy_suppliers) ? data.pharmacy_suppliers : Object.values(data.pharmacy_suppliers);
+            suppliers = (Array.isArray(data.pharmacy_suppliers) ? data.pharmacy_suppliers : Object.values(data.pharmacy_suppliers)).filter(Boolean);
             try { window.localStorage.setItem('pharmacy_suppliers', JSON.stringify(suppliers)); } catch(e){}
             populateSupplierDropdown();
         }
         if (data.pharmacy_doctors) {
-            doctors = Array.isArray(data.pharmacy_doctors) ? data.pharmacy_doctors : Object.values(data.pharmacy_doctors);
+            doctors = (Array.isArray(data.pharmacy_doctors) ? data.pharmacy_doctors : Object.values(data.pharmacy_doctors)).filter(Boolean);
             try { window.localStorage.setItem('pharmacy_doctors', JSON.stringify(doctors)); } catch(e){}
         }
         if (data.pharmacy_sales_history) {
-            const cloudHistory = Array.isArray(data.pharmacy_sales_history) ? data.pharmacy_sales_history : Object.values(data.pharmacy_sales_history);
+            const cloudHistory = (Array.isArray(data.pharmacy_sales_history) ? data.pharmacy_sales_history : Object.values(data.pharmacy_sales_history)).filter(Boolean);
             salesHistory = mergeSalesHistory(salesHistory, cloudHistory);
             try { window.localStorage.setItem('pharmacy_sales_history', JSON.stringify(salesHistory)); } catch(e){}
         }
-        if (data.pharmacy_wanted_list) {
-            manualWantedList = Array.isArray(data.pharmacy_wanted_list) ? data.pharmacy_wanted_list : Object.values(data.pharmacy_wanted_list);
+        if (data.pharmacy_wanted_list !== undefined) {
+            const rawW = Array.isArray(data.pharmacy_wanted_list) ? data.pharmacy_wanted_list : (data.pharmacy_wanted_list ? Object.values(data.pharmacy_wanted_list) : []);
+            manualWantedList = rawW.filter(Boolean);
             try { window.localStorage.setItem('pharmacy_wanted_list', JSON.stringify(manualWantedList)); } catch(e){}
         }
-        if (data.pharmacy_quick_products) {
-            quickProductsList = Array.isArray(data.pharmacy_quick_products) ? data.pharmacy_quick_products : Object.values(data.pharmacy_quick_products);
+        if (data.pharmacy_quick_products !== undefined) {
+            const rawQp = Array.isArray(data.pharmacy_quick_products) ? data.pharmacy_quick_products : (data.pharmacy_quick_products ? Object.values(data.pharmacy_quick_products) : []);
+            quickProductsList = rawQp.filter(Boolean);
             try { window.localStorage.setItem('pharmacy_quick_products', JSON.stringify(quickProductsList)); } catch(e){}
         }
         if (data.pharmacy_store_name) {
@@ -1780,44 +2271,102 @@
         const computedSeq = getNextSequentialBillNo();
         syncBillSequenceUI(Math.max(cloudSeq, computedSeq));
 
-        if (document.getElementById('stockTab').style.display === 'block') renderStock();
-        if (document.getElementById('wantedTab').style.display === 'block') renderWantedList();
-        if (document.getElementById('deadAlertTab').style.display === 'block') renderDeadAlertList();
-        if (document.getElementById('settingsTab').style.display === 'block') {
+        if (document.getElementById('stockTab')?.style.display !== 'none') renderStock();
+        if (document.getElementById('wantedTab')?.style.display !== 'none') renderWantedList();
+        if (document.getElementById('deadAlertTab')?.style.display !== 'none') renderDeadAlertList();
+        if (document.getElementById('settingsTab')?.style.display !== 'none') {
             updateUserPassStatusUI();
+            updateAutoCloudSyncUI();
             if (currentLoggedInRole === 'ADMIN') renderHistory();
             renderAuditRegister();
         }
     }
 
-    function syncCloudInBackground() {
-        fetchWithTimeout(FIREBASE_REST_URL, {}, 2500)
+    function syncCloudInBackground(manualTrigger = false) {
+        if (!manualTrigger && !autoCloudSyncEnabled) return;
+        if (isCloudPullInFlight) return;
+        if (!manualTrigger && (isSavingLocally || activeCloudWrites > 0 || (Date.now() - lastLocalWriteAt < 3500))) return;
+
+        isCloudPullInFlight = true;
+        if (manualTrigger) {
+            updateAllCloudBadges("SYNCING", "Syncing Cloud...", "cloud-status cloud-syncing");
+        }
+
+        fetchWithTimeout(getNoCacheFirebaseUrl(FIREBASE_REST_URL), {}, 10000)
             .then(res => {
                 if (res.status === 401 || res.status === 403) {
                     updateAllCloudBadges("LOCAL", "Local Mode (Rules Locked)", "cloud-status cloud-local");
                     return null;
                 }
                 if (!res.ok) throw new Error("HTTP " + res.status);
-                return res.json();
+                return res.text();
             })
-            .then(data => {
-                if (data === null) return;
+            .then(rawText => {
+                if (rawText === null) return;
                 isCloudReady = true;
+                const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 updateAllCloudBadges("CONNECTED", "Cloud Live Sync Connected", "cloud-status cloud-connected");
+                const diag = document.getElementById('cloudDiagnosticText');
+                if (diag) diag.textContent = `✅ Auto Live Sync ${autoCloudSyncEnabled ? 'ON' : 'OFF'} — Last synced at ${nowTime}`;
+
+                const data = rawText ? JSON.parse(rawText) : null;
                 if (data) {
-                    applyCloudSnapshot(data);
+                    if (manualTrigger || rawText !== lastAppliedCloudRaw) {
+                        const hadPrevious = lastAppliedCloudRaw !== '';
+                        lastAppliedCloudRaw = rawText;
+                        applyCloudSnapshot(data, manualTrigger);
+                        if (manualTrigger) {
+                            flashShortcutToast('☁️ Cloud Synced!');
+                        } else if (hadPrevious) {
+                            flashShortcutToast('🔄 Auto-Updated from Cloud');
+                        }
+                    }
                 } else {
                     fetchWithTimeout(FIREBASE_REST_URL, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(getFullCloudPayload())
-                    }, 2500).catch(() => {});
+                    }, 10000).catch(() => {});
                 }
             })
             .catch(() => {
                 updateAllCloudBadges("LOCAL", "Local Mode Active", "cloud-status cloud-local");
+            })
+            .finally(() => {
+                isCloudPullInFlight = false;
             });
     }
+
+    // Auto Live Sync every 5 seconds when app tab is open & visible
+    setInterval(() => {
+        if (!document.hidden && autoCloudSyncEnabled) {
+            syncCloudInBackground(false);
+        }
+    }, 5000);
+
+    // Instant sync across multiple tabs on the same PC / browser
+    window.addEventListener('storage', (ev) => {
+        if (!ev || !ev.key || !ev.key.startsWith('pharmacy_')) return;
+        if (ev.key === 'pharmacy_inventory' && ev.newValue) {
+            try {
+                inventory = JSON.parse(ev.newValue) || [];
+                if (document.getElementById('stockTab')?.style.display !== 'none') renderStock();
+                if (document.getElementById('wantedTab')?.style.display !== 'none') renderWantedList();
+                if (document.getElementById('deadAlertTab')?.style.display !== 'none') renderDeadAlertList();
+            } catch (e) {}
+        } else if (ev.key === 'pharmacy_suppliers' && ev.newValue) {
+            try {
+                suppliers = JSON.parse(ev.newValue) || [];
+                populateSupplierDropdown();
+            } catch (e) {}
+        } else if (ev.key === 'pharmacy_sales_history' && ev.newValue) {
+            try {
+                salesHistory = JSON.parse(ev.newValue) || [];
+                syncBillingDate();
+                if (document.getElementById('settingsTab')?.style.display !== 'none' && currentLoggedInRole === 'ADMIN') renderHistory();
+            } catch (e) {}
+        }
+    });
 
     function getMonthsToExpiry(expStr) {
         if (!expStr || typeof expStr !== 'string') return 999;
@@ -1850,10 +2399,6 @@
     }
 
     
-    function isMobileViewport() {
-        return window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-    }
-
     function adjustBillingViewportHeight() {
         const wrapper = document.querySelector('.billing-sheet-wrapper');
         const headerEl = document.querySelector('.header');
@@ -1868,8 +2413,7 @@
         wrapper.style.height = avail + 'px';
         wrapper.style.maxHeight = avail + 'px';
     }
-    window.addEventListener('resize', () => { adjustBillingViewportHeight(); positionSalesLiveDropdown(); });
-    window.addEventListener('scroll', positionSalesLiveDropdown, true);
+    window.addEventListener('resize', adjustBillingViewportHeight);
 
     function resetPageScrollToTop() {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -1922,6 +2466,7 @@
             }, 25);
         } else if (tabId === 'stockTab') {
             renderStock();
+            syncCloudInBackground(false);
             tabRowHighlightIdx.stockTableBody = -1;
             setTimeout(() => {
                 resetPageScrollToTop();
@@ -2109,11 +2654,15 @@
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
             syncBillingDate();
+            syncCloudInBackground(false);
         }
     });
 
     function initApp() {
         normalizeInventoryUnitPacks();
+        if (cleanupNilDuplicateBatches()) {
+            try { window.localStorage.setItem('pharmacy_inventory', JSON.stringify(inventory)); } catch(e){}
+        }
         syncBillingDate();
 
         const pDateEl = document.getElementById('purInvoiceDate');
@@ -2127,6 +2676,7 @@
 
         updateStoreNameUI();
         populateSupplierDropdown();
+        updateAutoCloudSyncUI();
         updateAllCloudBadges("CONNECTED", "System Ready", "cloud-status cloud-connected");
 
         let sessionRole = null;
@@ -2226,6 +2776,18 @@
 
     function parsePackUnitCount(rawPack, itemName = '') {
         const clean = cleanCellStr(rawPack).toUpperCase();
+        if (clean) {
+            const xMatch = clean.match(/\b\d+\s*[X\*]\s*(\d{1,3})\b/);
+            if (xMatch) {
+                const xNum = parseInt(xMatch[1], 10);
+                if (!isNaN(xNum) && xNum > 1 && xNum <= 500) return xNum;
+            }
+            const stripMatch = clean.match(/^(\d{1,3})\s*'?S?$/);
+            if (stripMatch) {
+                const sNum = parseInt(stripMatch[1], 10);
+                if (!isNaN(sNum) && sNum > 1 && sNum <= 500) return sNum;
+            }
+        }
         if (isSingleUnitProduct(itemName, clean)) {
             return 1;
         }
@@ -2819,6 +3381,8 @@
                 'Expiry': item.exp,
                 'Packs': item.tabPerStrip,
                 'Qty (Strips)': item.strips,
+                'Free Qty': Number(item.freeStrips) || 0,
+                'Total Qty (Paid+Free)': item.strips + (Number(item.freeStrips) || 0),
                 'Total Units/Tabs': item.totalTablets,
                 'PTR / Strip': Number(item.ptr.toFixed(2)),
                 'MRP / Strip': Number(item.mrp.toFixed(2)),
@@ -2869,7 +3433,7 @@
             const div = document.createElement('div');
             div.className = 'live-search-item';
             div.innerHTML = `<strong>${doc}</strong>`;
-            div.onclick = () => { document.getElementById('docName').value = doc; container.style.display = 'none'; };
+            div.onclick = () => { document.getElementById('docName').value = doc; container.style.display = 'none'; docDropdownIdx = -1; if (currentBillItems.length > 0) { window._discountLockUntil = Date.now() + 250; openF9DiscountModal(); } else { document.getElementById('docName').focus(); } };
             container.appendChild(div);
         });
         container.style.display = 'block';
@@ -2892,7 +3456,7 @@
         if (!modal) return;
         const prefill = (document.getElementById('purMedName')?.value || '').trim().toUpperCase();
         if (nameInp) nameInp.value = prefill;
-        if (packInp) packInp.value = isSingleUnitProduct(prefill) ? 1 : 10;
+        if (packInp) packInp.value = formatPackText(isSingleUnitProduct(prefill) ? 1 : 10, 10);
         modal.style.display = 'block';
         setTimeout(() => {
             if (nameInp) {
@@ -2912,7 +3476,7 @@
         inp.value = inp.value.toUpperCase();
         const packInp = document.getElementById('f8ProdPackInput');
         if (packInp && isSingleUnitProduct(inp.value)) {
-            packInp.value = 1;
+            packInp.value = "1's";
         }
     }
 
@@ -2925,9 +3489,8 @@
             if (nameInp) nameInp.focus();
             return;
         }
-        let packVal = parseInt(packInp?.value, 10) || 10;
+        let packVal = parsePackNumber(packInp?.value, 10);
         if (packVal < 1) packVal = 1;
-        if (isSingleUnitProduct(pName)) packVal = 1;
 
         const existingIdx = quickProductsList.findIndex(item => item && String(item.name || '').toUpperCase() === pName);
         if (existingIdx !== -1) {
@@ -2938,16 +3501,16 @@
 
         safeSetItem('pharmacy_quick_products', JSON.stringify(quickProductsList));
         if (nameInp) nameInp.value = '';
-        if (packInp) packInp.value = '10';
+        if (packInp) packInp.value = "10's";
         closeQuickProductMasterModal();
 
         // Populate Medicine Name & Packs directly in Manual Medicine Add so user can continue seamlessly
         const purMedInp = document.getElementById('purMedName');
         const purPackInp = document.getElementById('purTabPerStrip');
         if (purMedInp) purMedInp.value = pName;
-        if (purPackInp) purPackInp.value = packVal;
+        if (purPackInp) purPackInp.value = formatPackText(packVal, 10);
 
-        const packText = packVal === 1 ? '1 Unit' : `${packVal}'s`;
+        const packText = formatPackText(packVal, 10);
         flashShortcutToast(`✅ Saved "${pName}" (Pack: ${packText}) [F8]`);
         if (purMedInp) {
             purMedInp.focus({ preventScroll: true });
@@ -3104,14 +3667,14 @@
         if (matches.length === 0) { container.style.display = 'none'; return; }
         container.innerHTML = '';
         matches.forEach(({ med }, idx) => {
-            const pk = isSingleUnitProduct(med.name) ? 1 : (med.tabPerStrip || 10);
-            const pkLabel = pk === 1 ? '1 Unit' : `${pk}'s`;
+            const pk = getEffectiveUnitPack(med);
+            const pkLabel = formatPackText(pk, 10);
             const div = document.createElement('div');
             div.className = 'live-search-item';
             div.innerHTML = `<strong>${med.name}</strong><small>Pack: ${pkLabel} | PTR: ₹${Number(med.ptr || 0).toFixed(2)} | MRP: ₹${Number(med.mrp || 0).toFixed(2)} | GST: ${med.gstRate || 0}%</small>`;
             div.onclick = () => {
                 document.getElementById('purMedName').value = med.name || '';
-                document.getElementById('purTabPerStrip').value = pk;
+                document.getElementById('purTabPerStrip').value = pkLabel;
                 document.getElementById('purGstRate').value = med.gstRate !== undefined ? med.gstRate : 0;
                 const purSchedEl = document.getElementById('purScheduleType');
                 if (purSchedEl) purSchedEl.value = normalizeScheduleType(med.scheduleType);
@@ -3128,20 +3691,27 @@
     }
 
     function liveCalcPurchaseEntry() {
-        const name = (document.getElementById('purMedName').value || '').trim();
         const packInp = document.getElementById('purTabPerStrip');
-        if (isSingleUnitProduct(name) && parseInt(packInp.value, 10) > 1) {
-            packInp.value = 1;
-        }
-        const packs = parseInt(packInp.value) || 0;
-        const qty = parseInt(document.getElementById('purQtyStrips').value) || 0;
+        const packs = parsePackNumber(packInp ? packInp.value : 1, 1);
+        const qty = Math.max(0, parseInt(document.getElementById('purQtyStrips').value, 10) || 0);
+        const freeQty = Math.max(0, parseInt(document.getElementById('purFreeStrips')?.value, 10) || 0);
         const ptr = parseFloat(document.getElementById('purPtr').value) || 0;
         const discPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('purItemDisc').value) || 0));
 
         const baseVal = ptr * qty;
         const afterDiscVal = baseVal * (1 - discPct / 100);
 
-        document.getElementById('pLiveTabs').textContent = packs * qty;
+        const totalStrips = qty + freeQty;
+        const totalTabsCalc = packs * totalStrips;
+        if (packs > 1) {
+            document.getElementById('pLiveTabs').textContent = freeQty > 0
+                ? `${qty} + ${freeQty} Free = ${totalStrips} Strips × ${packs}'s = ${totalTabsCalc} Tablets`
+                : `${totalStrips} Strip${totalStrips === 1 ? '' : 's'} × ${packs}'s = ${totalTabsCalc} Tablets`;
+        } else {
+            document.getElementById('pLiveTabs').textContent = freeQty > 0
+                ? `${qty} + ${freeQty} Free = ${totalTabsCalc} Units`
+                : `${totalTabsCalc} Unit${totalTabsCalc === 1 ? '' : 's'}`;
+        }
         document.getElementById('pLiveTaxable').textContent = baseVal.toFixed(2);
         document.getElementById('pLiveAfterDisc').textContent = afterDiscVal.toFixed(2);
     }
@@ -3176,10 +3746,10 @@
         const name = (document.getElementById('purMedName').value || '').trim().toUpperCase();
         const batch = (document.getElementById('purBatch').value || '').trim().toUpperCase();
         const exp = (document.getElementById('purExp').value || '').trim();
-        let tabPerStrip = parseInt(document.getElementById('purTabPerStrip').value) || 10;
-        if (isSingleUnitProduct(name)) tabPerStrip = 1;
+        let tabPerStrip = parsePackNumber(document.getElementById('purTabPerStrip').value, 10);
 
-        const strips = parseInt(document.getElementById('purQtyStrips').value) || 0;
+        const strips = Math.max(0, parseInt(document.getElementById('purQtyStrips').value, 10) || 0);
+        const freeStrips = Math.max(0, parseInt(document.getElementById('purFreeStrips')?.value, 10) || 0);
         const discPercent = Math.min(100, Math.max(0, parseFloat(document.getElementById('purItemDisc').value) || 0));
         const gstRate = parseFloat(document.getElementById('purGstRate').value) || 0;
         const ptr = parseFloat(document.getElementById('purPtr').value) || 0;
@@ -3189,15 +3759,16 @@
         if (!name) return alert('Please enter Medicine Name.');
         if (!batch) return alert('Please enter Batch No.');
         if (!exp || exp.length < 4) return alert('Please enter valid Expiry (MM/YY).');
-        if (strips <= 0) return alert('Please enter valid Quantity (Strips / Units).');
+        if (strips <= 0 && freeStrips <= 0) return alert('Please enter valid Quantity or Free Qty (Strips / Units).');
         if (mrp <= 0) return alert('Please enter valid MRP.');
 
+        const totalStripsForStock = strips + freeStrips;
         const baseAmount = ptr * strips;
 
         currentPurchaseInvoiceItems.push({
-            name, batch, exp, tabPerStrip, strips, freeStrips: 0,
-            totalTablets: strips * tabPerStrip,
-            discPercent, gstRate, ptr, mrp, totalMrp: mrp * strips,
+            name, batch, exp, tabPerStrip, strips, freeStrips,
+            totalTablets: totalStripsForStock * tabPerStrip,
+            discPercent, gstRate, ptr, mrp, totalMrp: mrp * totalStripsForStock,
             baseAmount, scheduleType
         });
 
@@ -3206,13 +3777,25 @@
         document.getElementById('purMedName').value = '';
         document.getElementById('purBatch').value = '';
         document.getElementById('purExp').value = '';
-        document.getElementById('purTabPerStrip').value = '10';
+        document.getElementById('purTabPerStrip').value = "10's";
         document.getElementById('purQtyStrips').value = '';
+        if (document.getElementById('purFreeStrips')) document.getElementById('purFreeStrips').value = '0';
         document.getElementById('purItemDisc').value = '0';
         document.getElementById('purPtr').value = '';
         document.getElementById('purMrp').value = '';
         liveCalcPurchaseEntry();
         document.getElementById('purMedName').focus();
+    }
+
+    function updatePurchaseRowFree(idx, newFreeVal) {
+        if (!currentPurchaseInvoiceItems[idx]) return;
+        const item = currentPurchaseInvoiceItems[idx];
+        const cleanFree = Math.max(0, parseInt(newFreeVal, 10) || 0);
+        const pk = Math.max(1, Number(item.tabPerStrip) || 10);
+        item.freeStrips = cleanFree;
+        item.totalTablets = (item.strips + cleanFree) * pk;
+        item.totalMrp = item.mrp * (item.strips + cleanFree);
+        renderPurchaseInvoiceTable();
     }
 
     function updatePurchaseRowDisc(idx, newDiscVal) {
@@ -3264,7 +3847,7 @@
             gstSlabBuckets[r].taxable += netBase;
             gstSlabBuckets[r].gst += itemGstAmt;
 
-            const packDisplay = item.tabPerStrip === 1 ? '1 Unit' : `${item.tabPerStrip}'s`;
+            const packDisplay = formatPackText(item.tabPerStrip, 10);
             const curSched = normalizeScheduleType(item.scheduleType);
 
             const optsList = baseGstOptions.some(v => Math.abs(v - r) < 0.01)
@@ -3290,7 +3873,8 @@
                 <td>${item.batch}</td>
                 <td>${item.exp}</td>
                 <td>${packDisplay}</td>
-                <td>${item.strips}${item.freeStrips ? '+' + item.freeStrips + 'F' : ''}</td>
+                <td><strong>${item.strips}</strong>${(Number(item.freeStrips) || 0) > 0 ? `<br><small style="color:#15803d; font-weight:bold;">Tot: ${item.strips + (Number(item.freeStrips) || 0)}</small>` : ''}${item.tabPerStrip > 1 ? `<br><small style="color:#0f766e;">(${(item.strips + (Number(item.freeStrips) || 0)) * item.tabPerStrip} Tabs)</small>` : ''}</td>
+                <td><input type="number" value="${Number(item.freeStrips) || 0}" min="0" style="width:52px; padding:3px 4px; font-size:12px; font-weight:bold; color:#15803d; background:#f0fdf4; border:1px solid #16a34a; border-radius:4px; text-align:center;" onkeydown="handlePurchaseListRowKeyDown(event, ${idx})" onchange="updatePurchaseRowFree(${idx}, this.value)"></td>
                 <td>₹${item.ptr.toFixed(2)}</td>
                 <td>₹${item.mrp.toFixed(2)}</td>
                 <td><input type="number" class="row-disc-input" value="${discPct}" min="0" max="100" step="0.01" onkeydown="handlePurchaseListRowKeyDown(event, ${idx})" onchange="updatePurchaseRowDisc(${idx}, this.value)">%</td>
@@ -3440,7 +4024,7 @@
         currentPurchaseInvoiceItems.forEach(item => {
             const discPct = Math.min(100, Math.max(0, Number(item.discPercent) || 0));
             const effectivePtr = discPct > 0 ? +(item.ptr * (1 - discPct / 100)).toFixed(2) : item.ptr;
-            const unitPack = isSingleUnitProduct(item.name) ? 1 : (Number(item.tabPerStrip) || 10);
+            const unitPack = Math.max(1, Number(item.tabPerStrip) || 10);
             const totalUnits = (item.strips + (item.freeStrips || 0)) * unitPack;
             const schedVal = normalizeScheduleType(item.scheduleType);
 
@@ -3451,6 +4035,7 @@
             if (existingIdx !== -1) {
                 inventory[existingIdx].totalTablets = (Number(inventory[existingIdx].totalTablets) || 0) + totalUnits;
                 inventory[existingIdx].tabPerStrip = unitPack;
+                inventory[existingIdx].manualPackLocked = true;
                 inventory[existingIdx].mrp = item.mrp;
                 inventory[existingIdx].ptr = effectivePtr;
                 inventory[existingIdx].discPercent = discPct;
@@ -3466,6 +4051,7 @@
                     batch: item.batch,
                     exp: item.exp,
                     tabPerStrip: unitPack,
+                    manualPackLocked: true,
                     totalTablets: totalUnits,
                     ptr: effectivePtr,
                     discPercent: discPct,
@@ -3482,6 +4068,7 @@
             manualWantedList = manualWantedList.filter(w => w.name !== item.name);
         });
 
+        cleanupNilDuplicateBatches();
         safeSetItem('pharmacy_inventory', JSON.stringify(inventory));
         safeSetItem('pharmacy_wanted_list', JSON.stringify(manualWantedList));
 
@@ -3521,8 +4108,7 @@
         const name = (document.getElementById('qMedName').value || '').trim().toUpperCase();
         const batch = (document.getElementById('qBatch').value || '').trim().toUpperCase() || ('B' + Math.floor(1000 + Math.random() * 9000));
         const exp = (document.getElementById('qExp').value || '').trim() || '12/28';
-        let tabPerStrip = parseInt(document.getElementById('qTabPerStrip').value) || 10;
-        if (isSingleUnitProduct(name)) tabPerStrip = 1;
+        let tabPerStrip = parsePackNumber(document.getElementById('qTabPerStrip').value, 10);
 
         const strips = parseInt(document.getElementById('qStrips').value) || 0;
         const gstRate = parseFloat(document.getElementById('qGstRate').value) || 5;
@@ -3538,12 +4124,13 @@
         if (existingIdx !== -1) {
             inventory[existingIdx].totalTablets = (Number(inventory[existingIdx].totalTablets) || 0) + totalTablets;
             inventory[existingIdx].tabPerStrip = tabPerStrip;
+            inventory[existingIdx].manualPackLocked = true;
             inventory[existingIdx].mrp = mrp;
             inventory[existingIdx].exp = exp;
             inventory[existingIdx].gstRate = gstRate;
         } else {
             inventory.push({
-                name, batch, exp, tabPerStrip, totalTablets,
+                name, batch, exp, tabPerStrip, manualPackLocked: true, totalTablets,
                 ptr: +(mrp * 0.8).toFixed(2),
                 mrp, gstRate,
                 supplier: 'QUICK ENTRY',
@@ -3553,6 +4140,7 @@
         }
 
         manualWantedList = manualWantedList.filter(w => w.name !== name);
+        cleanupNilDuplicateBatches();
         safeSetItem('pharmacy_inventory', JSON.stringify(inventory));
         safeSetItem('pharmacy_wanted_list', JSON.stringify(manualWantedList));
 
@@ -3638,8 +4226,8 @@
 
         container.innerHTML = '';
         matches.slice(0, 20).forEach(med => {
-            const pk = isSingleUnitProduct(med.name) ? 1 : (Number(med.tabPerStrip) || 10);
-            const pkLabel = pk === 1 ? '1 Unit' : `${pk}'s`;
+            const pk = getEffectiveUnitPack(med);
+            const pkLabel = formatPackText(pk, 10);
             const mrpVal = Number(med.mrp) || 0;
             const gstVal = Number(med.gstRate) || 0;
             const div = document.createElement('div');
@@ -3650,7 +4238,7 @@
                 const packEl = document.getElementById('qTabPerStrip');
                 const gstEl = document.getElementById('qGstRate');
                 const mrpEl = document.getElementById('qMrp');
-                if (packEl) packEl.value = pk;
+                if (packEl) packEl.value = pkLabel;
                 if (gstEl) gstEl.value = gstVal;
                 if (mrpEl && mrpVal > 0) mrpEl.value = mrpVal.toFixed(2);
                 container.style.display = 'none';
@@ -3716,68 +4304,257 @@
     // ==========================================
     function getEffectiveUnitPack(med) {
         if (!med) return 10;
+        if (med.manualPackLocked) return Math.max(1, Number(med.tabPerStrip) || 1);
         if (isSingleUnitProduct(med.name)) return 1;
         return Number(med.tabPerStrip) || 10;
     }
 
-    function filterLiveMedicineSearch(keyword) {
-        const container = document.getElementById('liveSearchResults');
-        const term = (keyword || '').trim().toUpperCase();
-        if (!term) { container.style.display = 'none'; return; }
+    let activeBatchPickerIdx = -1;
+    let currentBatchPickerMedName = '';
 
-        const matches = [];
-        const invNameSet = new Set();
+    function getSortedActiveBatchesForMedicine(medNameOrKey) {
+        const targetKey = getMedicineGroupKey(medNameOrKey);
+        const list = [];
         for (let i = 0; i < inventory.length; i++) {
             const med = inventory[i];
-            if (med && med.name) {
-                const uName = String(med.name).toUpperCase().trim();
-                invNameSet.add(uName);
-                if (uName.includes(term)) matches.push({ med, index: i, isCatalogOnly: false });
+            if (!med || !med.name) continue;
+            const gKey = getMedicineGroupKey(med.name);
+            const stockVal = Number(med.totalTablets) || 0;
+            if (gKey === targetKey && stockVal > 0) {
+                list.push({ med, index: i, mToExp: getMonthsToExpiry(med.exp) });
             }
         }
+        // Sort: Valid (non-expired) batches first, earliest expiry at top (FEFO); expired batches last
+        list.sort((a, b) => {
+            const aExp = a.mToExp < 0 ? 1 : 0;
+            const bExp = b.mToExp < 0 ? 1 : 0;
+            if (aExp !== bExp) return aExp - bExp;
+            if (a.mToExp !== b.mToExp) return a.mToExp - b.mToExp;
+            return String(a.med.lastAddedDate || '').localeCompare(String(b.med.lastAddedDate || ''));
+        });
+        return list;
+    }
+
+    function positionBatchPickerDropdown() {
+        const inp = document.getElementById('billMedSearchInput');
+        const container = document.getElementById('batchPickerResults');
+        if (!inp || !container || container.style.display !== 'block') return;
+        const rect = inp.getBoundingClientRect();
+        const dropW = Math.min(Math.max(rect.width, 540), window.innerWidth - 24);
+        const leftPos = Math.min(Math.max(10, rect.left), window.innerWidth - dropW - 12);
+        container.style.width = dropW + 'px';
+        container.style.left = leftPos + 'px';
+        const estHeight = Math.min(270, container.scrollHeight || 200);
+        if (rect.top > estHeight + 16) {
+            container.style.top = (rect.top - estHeight - 4) + 'px';
+            container.style.bottom = 'auto';
+        } else {
+            container.style.top = (rect.bottom + 2) + 'px';
+            container.style.bottom = 'auto';
+        }
+    }
+
+    function updateBatchPickerHighlight(items) {
+        items.forEach((el, idx) => {
+            if (idx === activeBatchPickerIdx) {
+                el.classList.add('kb-active');
+                el.scrollIntoView({ block: 'nearest' });
+            } else {
+                el.classList.remove('kb-active');
+            }
+        });
+    }
+
+    function closeBatchPickerDropdown() {
+        const bp = document.getElementById('batchPickerResults');
+        if (bp) bp.style.display = 'none';
+        activeBatchPickerIdx = -1;
+    }
+
+    function openBatchPickerForMedicine(medDisplayName, activeBatches) {
+        const liveContainer = document.getElementById('liveSearchResults');
+        const bp = document.getElementById('batchPickerResults');
+        if (liveContainer) liveContainer.style.display = 'none';
+        if (!bp) return;
+
+        currentBatchPickerMedName = medDisplayName;
+        const medInp = document.getElementById('billMedSearchInput');
+        if (medInp) medInp.value = medDisplayName;
+
+        bp.innerHTML = `
+            <div style="background:#0369a1; color:#ffffff; padding:6px 10px; font-size:12px; font-weight:bold; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:2;">
+                <span>📦 ${medDisplayName} — Switch Batch (${activeBatches.length} Available)</span>
+                <span style="font-size:10.5px; color:#bae6fd;">↑/↓ + Enter</span>
+            </div>
+        `;
+
+        activeBatches.forEach(({ med, index, mToExp }, idx) => {
+            const tPerStrip = getEffectiveUnitPack(med);
+            const mrpVal = Number(med.mrp) || 0;
+            const stockVal = Number(med.totalTablets) || 0;
+            const unitPrice = (mrpVal / tPerStrip).toFixed(2);
+            const stockLabel = tPerStrip === 1 ? `${stockVal} Bottle/Unit` : `${stockVal} Tabs`;
+            const rateLabel = tPerStrip === 1 ? `1 Unit: ₹${unitPrice}` : `1 Tab: ₹${unitPrice}`;
+            const supplierName = (med.supplier || '-').toUpperCase();
+
+            let badgeHtml = '';
+            let itemClass = 'live-search-item live-search-batch-row';
+            if (mToExp < 0) {
+                badgeHtml = '<span class="badge-expired">⛔ EXPIRED</span>';
+                itemClass += ' live-search-expired';
+            } else if (mToExp <= 3) {
+                badgeHtml = `<span class="badge-near-exp">⏳ EXP IN ${mToExp}M</span>`;
+                itemClass += ' live-search-near-exp';
+            } else if (idx === 0) {
+                badgeHtml = '<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px;">⭐ FIRST EXP</span>';
+            }
+
+            const div = document.createElement('div');
+            div.className = itemClass;
+            div.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <span><strong>Batch: ${med.batch || '-'}</strong> &nbsp;|&nbsp; <strong style="color:#b45309;">Exp: ${med.exp || '-'}</strong> &nbsp;|&nbsp; <strong style="color:#15803d;">Stock: ${stockLabel}</strong></span>
+                    ${badgeHtml}
+                </div>
+                <small>Stockist: <strong>${supplierName}</strong> | MRP: ₹${mrpVal.toFixed(2)} | ${rateLabel} | GST: ${parseFloat(med.gstRate) || 0}%</small>
+            `;
+            div.onclick = (ev) => {
+                if (ev) ev.stopPropagation();
+                closeBatchPickerDropdown();
+                selectLiveMedicine(index);
+            };
+            bp.appendChild(div);
+        });
+
+        bp.style.display = 'block';
+        positionBatchPickerDropdown();
+
+        const items = bp.querySelectorAll('.live-search-item');
+        if (items.length > 0) {
+            activeBatchPickerIdx = 0;
+            updateBatchPickerHighlight(items);
+        }
+        if (medInp) medInp.focus({ preventScroll: true });
+    }
+
+    function reopenBatchPickerIfMultiple(ev) {
+        if (ev) ev.stopPropagation();
+        const selIdx = document.getElementById('selectedMedInvIndex')?.value;
+        if (selIdx === '' || !inventory[selIdx]) return;
+        const medNameUpper = String(inventory[selIdx].name || '').trim().toUpperCase();
+        const activeBatches = getSortedActiveBatchesForMedicine(medNameUpper);
+        if (activeBatches.length > 1) {
+            openBatchPickerForMedicine(medNameUpper, activeBatches);
+        }
+    }
+
+    function filterLiveMedicineSearch(keyword) {
+        closeBatchPickerDropdown();
+        const container = document.getElementById('liveSearchResults');
+        const term = (keyword || '').trim().toUpperCase();
+        const normTerm = getMedicineGroupKey(term);
+        if (!term) { container.style.display = 'none'; return; }
+
+        // Group inventory by normalized medicine key so same medicine from different suppliers ALWAYS merges under ONE header
+        const groupMap = new Map();
+        const invKeySet = new Set();
+
+        for (let i = 0; i < inventory.length; i++) {
+            const med = inventory[i];
+            if (!med || !med.name) continue;
+            const rawUpper = String(med.name).trim().toUpperCase();
+            const gKey = getMedicineGroupKey(rawUpper);
+            invKeySet.add(gKey);
+
+            const isMatch = rawUpper.includes(term) || (normTerm && gKey.includes(normTerm));
+            if (!isMatch) continue;
+
+            if (!groupMap.has(gKey)) {
+                groupMap.set(gKey, { key: gKey, displayName: rawUpper, activeBatches: [], nilBatches: [] });
+            }
+            const grp = groupMap.get(gKey);
+            // Prefer the cleanest/shortest display name for the group header
+            if (rawUpper.length < grp.displayName.length) {
+                grp.displayName = rawUpper;
+            }
+            const stockVal = Number(med.totalTablets) || 0;
+            const entry = { med, index: i, mToExp: getMonthsToExpiry(med.exp) };
+            if (stockVal > 0) {
+                grp.activeBatches.push(entry);
+            } else {
+                grp.nilBatches.push(entry);
+            }
+        }
+
+        const uniqueGroups = [];
+        groupMap.forEach(grp => {
+            // Sort active batches: Valid earliest expiry first (FEFO), expired last
+            grp.activeBatches.sort((a, b) => {
+                const aExp = a.mToExp < 0 ? 1 : 0;
+                const bExp = b.mToExp < 0 ? 1 : 0;
+                if (aExp !== bExp) return aExp - bExp;
+                if (a.mToExp !== b.mToExp) return a.mToExp - b.mToExp;
+                return String(a.med.lastAddedDate || '').localeCompare(String(b.med.lastAddedDate || ''));
+            });
+            uniqueGroups.push({ ...grp, isCatalogOnly: false });
+        });
+
+        // Sort medicine groups: Active stock medicines first, then alphabetical
+        uniqueGroups.sort((a, b) => {
+            const aHas = a.activeBatches.length > 0 ? 0 : 1;
+            const bHas = b.activeBatches.length > 0 ? 0 : 1;
+            if (aHas !== bHas) return aHas - bHas;
+            return a.displayName.localeCompare(b.displayName);
+        });
+
         quickProductsList.forEach(qp => {
             const qName = (qp && qp.name ? String(qp.name) : '').toUpperCase().trim();
-            if (qName && qName.includes(term) && !invNameSet.has(qName)) {
+            const qKey = getMedicineGroupKey(qName);
+            if (qName && (qName.includes(term) || (normTerm && qKey.includes(normTerm))) && !invKeySet.has(qKey)) {
                 const qPack = isSingleUnitProduct(qName) ? 1 : (Number(qp.tabPerStrip) || 10);
-                matches.push({
-                    med: { name: qName, batch: '-', exp: '-', totalTablets: 0, mrp: 0, tabPerStrip: qPack },
-                    index: -1,
+                uniqueGroups.push({
+                    key: qKey,
+                    displayName: qName,
+                    activeBatches: [],
+                    nilBatches: [],
+                    catalogPack: qPack,
                     isCatalogOnly: true
                 });
             }
         });
 
-        if (matches.length === 0) {
+        if (uniqueGroups.length === 0) {
             container.innerHTML = '<div style="padding:10px; color:#94a3b8; font-size:12px;">No matching medicine found. Click "+ Quick Add Stock".</div>';
             container.style.display = 'block';
             return;
         }
 
         container.innerHTML = '';
-        matches.forEach(({ med, index, isCatalogOnly }) => {
-            if (isCatalogOnly) {
-                const pkLabel = med.tabPerStrip === 1 ? '1 Unit' : `${med.tabPerStrip}'s`;
+        uniqueGroups.forEach(grp => {
+            if (grp.isCatalogOnly) {
+                const pkLabel = formatPackText(grp.catalogPack, 10);
                 const div = document.createElement('div');
                 div.className = 'live-search-item';
                 div.style.backgroundColor = '#f0fdfa';
                 div.style.borderLeft = '4px solid #0284c7';
                 div.innerHTML = `
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <strong>${med.name}</strong>
+                        <strong>${grp.displayName}</strong>
                         <span style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px;">📋 PACK: ${pkLabel} (0 STOCK)</span>
                     </div>
                     <small>Added Medicine (No Stock Yet) — Click / Enter to Quick Add Stock [F3]</small>
                 `;
-                div.onclick = () => {
+                div.onclick = (ev) => {
+                    if (ev) ev.stopPropagation();
                     container.style.display = 'none';
                     openQuickStockModal();
                     const qNameInp = document.getElementById('qMedName');
                     if (qNameInp) {
-                        qNameInp.value = med.name;
+                        qNameInp.value = grp.displayName;
                         const qList = document.getElementById('qMedLiveSearchResults');
                         if (qList) qList.style.display = 'none';
                         const qPack = document.getElementById('qTabPerStrip');
-                        if (qPack) qPack.value = med.tabPerStrip;
+                        if (qPack) qPack.value = formatPackText(grp.catalogPack, 10);
                         focusQuickStockField('qBatch');
                     }
                 };
@@ -3785,54 +4562,88 @@
                 return;
             }
 
-            const tPerStrip = getEffectiveUnitPack(med);
-            const mrpVal = Number(med.mrp) || 0;
-            const stockVal = Number(med.totalTablets) || 0;
-            const unitPrice = (mrpVal / tPerStrip).toFixed(2);
-            const mToExp = getMonthsToExpiry(med.exp);
-            
-            const stockLabel = tPerStrip === 1 ? `${stockVal} Bottle/Unit` : `${stockVal} Tabs`;
-            const rateLabel = tPerStrip === 1 ? `1 Unit: ₹${unitPrice}` : `1 Tab: ₹${unitPrice}`;
+            if (grp.activeBatches.length === 0) {
+                // All batches are NIL (0) — show medicine name ONCE with NIL badge
+                const firstNil = grp.nilBatches[0];
+                const med = firstNil.med;
+                const div = document.createElement('div');
+                div.className = 'live-search-item';
+                div.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong>${grp.displayName}</strong>
+                        <span class="badge-nil">NIL (0)</span>
+                    </div>
+                    <small>Out of Stock | Last Stockist: ${med.supplier || '-'} | Last MRP: ₹${(Number(med.mrp) || 0).toFixed(2)}</small>
+                `;
+                div.onclick = (ev) => {
+                    if (ev) ev.stopPropagation();
+                    selectLiveMedicine(firstNil.index);
+                };
+                container.appendChild(div);
+                return;
+            }
 
-            let statusBadge = '', itemClass = 'live-search-item';
-            if (mToExp < 0) { statusBadge = '<span class="badge-expired">⛔ EXPIRED</span>'; itemClass += ' live-search-expired'; }
-            else if (mToExp <= 3) { statusBadge = `<span class="badge-near-exp">⏳ EXP IN ${mToExp}M</span>`; itemClass += ' live-search-near-exp'; }
-            else if (stockVal <= 0) { statusBadge = '<span class="badge-nil">NIL (0)</span>'; }
+            // Medicine Name appears ONCE as a single header line, followed directly by each active batch row (FEFO order)!
+            const firstMed = grp.activeBatches[0].med;
+            const tPerStrip = getEffectiveUnitPack(firstMed);
+            const totalStockVal = grp.activeBatches.reduce((sum, b) => sum + (Number(b.med.totalTablets) || 0), 0);
+            const totalStockLabel = tPerStrip === 1 ? `${totalStockVal} Bottle/Unit` : `${totalStockVal} Tabs`;
+            const batchCount = grp.activeBatches.length;
 
-            const div = document.createElement('div');
-            div.className = itemClass;
-            div.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center;"><strong>${med.name}</strong>${statusBadge}</div>
-                <small>Batch: ${med.batch || '-'} | Exp: ${med.exp || '-'} | Stock: ${stockLabel} | MRP: ₹${mrpVal.toFixed(2)} | ${rateLabel}</small>
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'live-search-group-header';
+            headerDiv.innerHTML = `
+                <span>💊 ${grp.displayName}</span>
+                <span style="font-size:11px; color:#0f766e;">Total: ${totalStockLabel} ${batchCount > 1 ? `| 📦 ${batchCount} Batches` : ''}</span>
             `;
-            div.onclick = () => selectLiveMedicine(index);
-            container.appendChild(div);
+            container.appendChild(headerDiv);
+
+            grp.activeBatches.forEach(({ med, index, mToExp }, bIdx) => {
+                const pk = getEffectiveUnitPack(med);
+                const mrpVal = Number(med.mrp) || 0;
+                const stockVal = Number(med.totalTablets) || 0;
+                const unitPrice = (mrpVal / pk).toFixed(2);
+                const stockLabel = pk === 1 ? `${stockVal} Bottle/Unit` : `${stockVal} Tabs`;
+                const rateLabel = pk === 1 ? `1 Unit: ₹${unitPrice}` : `1 Tab: ₹${unitPrice}`;
+                const supplierName = (med.supplier || '-').toUpperCase();
+
+                let statusBadge = '';
+                let itemClass = 'live-search-item live-search-batch-row';
+                if (mToExp < 0) {
+                    statusBadge = '<span class="badge-expired">⛔ EXPIRED</span>';
+                    itemClass += ' live-search-expired';
+                } else if (mToExp <= 3) {
+                    statusBadge = `<span class="badge-near-exp">⏳ EXP IN ${mToExp}M</span>`;
+                    itemClass += ' live-search-near-exp';
+                } else if (bIdx === 0 && batchCount > 1) {
+                    statusBadge = '<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:1px 6px; border-radius:4px; font-weight:bold; font-size:10px;">⭐ FIRST EXP</span>';
+                }
+
+                const div = document.createElement('div');
+                div.className = itemClass;
+                div.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                        <span>↳ <strong>Batch: ${med.batch || '-'}</strong> &nbsp;|&nbsp; <strong style="color:#b45309;">Exp: ${med.exp || '-'}</strong> &nbsp;|&nbsp; <strong style="color:#15803d;">Stock: ${stockLabel}</strong></span>
+                        ${statusBadge}
+                    </div>
+                    <small>Stockist: <strong>${supplierName}</strong> | MRP: ₹${mrpVal.toFixed(2)} | ${rateLabel} | GST: ${parseFloat(med.gstRate) || 0}%</small>
+                `;
+                div.onclick = (ev) => {
+                    if (ev) ev.stopPropagation();
+                    selectLiveMedicine(index);
+                };
+                container.appendChild(div);
+            });
         });
         container.style.display = 'block';
     }
 
-    
     function positionSalesLiveDropdown() {
         const inp = document.getElementById('billMedSearchInput');
         const container = document.getElementById('liveSearchResults');
         if (!inp || !container || container.style.display !== 'block') return;
         const rect = inp.getBoundingClientRect();
-        if (window.innerWidth <= 768) {
-            const dropW = window.innerWidth - 20;
-            container.style.width = dropW + 'px';
-            container.style.left = '10px';
-            const spaceBelow = window.innerHeight - rect.bottom - 12;
-            const estHeight = Math.min(220, container.scrollHeight || 180);
-            if (spaceBelow >= estHeight || rect.top < estHeight + 20) {
-                container.style.top = (rect.bottom + 4) + 'px';
-                container.style.bottom = 'auto';
-            } else {
-                container.style.top = Math.max(10, rect.top - estHeight - 4) + 'px';
-                container.style.bottom = 'auto';
-            }
-            return;
-        }
-        const dropW = Math.max(rect.width, 420);
+        const dropW = Math.min(Math.max(rect.width, 540), window.innerWidth - 24);
         const leftPos = Math.min(Math.max(10, rect.left), window.innerWidth - dropW - 12);
         container.style.width = dropW + 'px';
         container.style.left = leftPos + 'px';
@@ -3853,6 +4664,7 @@
         document.getElementById('billMedSearchInput').value = med.name || '';
         document.getElementById('selectedMedInvIndex').value = invIndex;
         document.getElementById('liveSearchResults').style.display = 'none';
+        closeBatchPickerDropdown();
 
         const tPerStrip = getEffectiveUnitPack(med);
         const isSingleUnit = (tPerStrip === 1);
@@ -3862,7 +4674,13 @@
         const expired = mToExp < 0, nearExp = mToExp >= 0 && mToExp <= 3;
 
         document.getElementById('dispMedName').textContent = med.name || '-';
-        document.getElementById('dispBatch').textContent = med.batch || '-';
+        const multiBatches = getSortedActiveBatchesForMedicine(String(med.name || '').trim().toUpperCase());
+        const dispBatchEl = document.getElementById('dispBatch');
+        if (dispBatchEl) {
+            dispBatchEl.innerHTML = multiBatches.length > 1
+                ? `${med.batch || '-'} <small style="display:block; font-size:9.5px; color:#0284c7;">(${multiBatches.length} Batches ▼)</small>`
+                : (med.batch || '-');
+        }
         document.getElementById('dispExp').textContent = (med.exp || '-') + (expired ? ' (EXPIRED)' : nearExp ? ` (EXP IN ${mToExp}M)` : '');
         
         document.getElementById('dispStockWrap').innerHTML = isSingleUnit
@@ -3942,8 +4760,8 @@
     }
 
     document.addEventListener('click', e => {
-        ['liveSearchResults', 'purLiveSearchResults', 'doctorSearchResults', 'purSupplierDropdownList', 'wMedLiveSearchResults', 'wSupplierLiveSearchResults', 'qMedLiveSearchResults', 'adminZeroMedSearchResults'].forEach((id, idx) => {
-            const inpId = ['billMedSearchInput', 'purMedName', 'docName', 'purSupplierSelect', 'wMedName', 'wNotes', 'qMedName', 'adminZeroMedSearchInput'][idx];
+        ['liveSearchResults', 'batchPickerResults', 'purLiveSearchResults', 'doctorSearchResults', 'purSupplierDropdownList', 'wMedLiveSearchResults', 'wSupplierLiveSearchResults', 'qMedLiveSearchResults', 'adminZeroMedSearchResults', 'editStockSupplierResults'].forEach((id, idx) => {
+            const inpId = ['billMedSearchInput', 'billMedSearchInput', 'purMedName', 'docName', 'purSupplierSelect', 'wMedName', 'wNotes', 'qMedName', 'adminZeroMedSearchInput', 'editStockSupplier'][idx];
             const el = document.getElementById(id), inp = document.getElementById(inpId);
             if (el && !el.contains(e.target) && e.target !== inp) el.style.display = 'none';
         });
@@ -4154,15 +4972,6 @@
             <div class="grand"><span>NET PAYABLE (${billData.paymentMode || 'CASH'}):</span><span>₹${netVal.toFixed(2)}</span></div></div>
             <p style="text-align:center;margin-top:12px;font-size:11px;">*** Wish You Speedy Recovery! ***</p></body></html>`;
 
-        window._lastReceiptHTML = receiptHTML;
-        window._lastReceiptData = billData;
-
-        if (isMobileViewport()) {
-            document.title = originalTitle;
-            openMobileReceiptModal(billData, receiptHTML);
-            return;
-        }
-
         const frameDoc = printFrame.contentWindow || printFrame.contentDocument;
         frameDoc.document.open(); frameDoc.document.write(receiptHTML); frameDoc.document.close();
         setTimeout(() => {
@@ -4170,61 +4979,6 @@
             printFrame.contentWindow.print();
             setTimeout(() => { document.title = originalTitle; }, 1500);
         }, 150);
-    }
-
-    function openMobileReceiptModal(billData, receiptHTML) {
-        const modal = document.getElementById('mobileReceiptModal');
-        const box = document.getElementById('mobileReceiptPreviewBox');
-        if (!modal || !box) return;
-        const bodyMatch = receiptHTML.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-        box.innerHTML = bodyMatch ? bodyMatch[1] : receiptHTML;
-        modal.style.display = 'block';
-    }
-
-    function closeMobileReceiptModal() {
-        const modal = document.getElementById('mobileReceiptModal');
-        if (modal) modal.style.display = 'none';
-        const mInp = document.getElementById('billMedSearchInput');
-        if (mInp) mInp.focus({ preventScroll: true });
-    }
-
-    function triggerMobileNativePrint() {
-        const receiptHTML = window._lastReceiptHTML;
-        if (!receiptHTML) return;
-        const pWin = window.open('', '_blank');
-        if (pWin) {
-            pWin.document.open();
-            pWin.document.write(receiptHTML + '<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>');
-            pWin.document.close();
-        } else {
-            window.print();
-        }
-    }
-
-    function shareMobileReceiptText() {
-        const b = window._lastReceiptData;
-        if (!b) return;
-        const netVal = Number(b.grandTotal ?? b.total ?? 0).toFixed(2);
-        const lines = [
-            `*${pharmacyStoreName}*`,
-            `Bill No: #${b.billNo} | Date: ${b.date}`,
-            `Customer: ${b.customer || 'WALK-IN'} (${b.paymentMode || 'CASH'})`,
-            `------------------------`
-        ];
-        (b.items || []).forEach((it, idx) => {
-            lines.push(`${idx + 1}. ${it.name} x${it.qty} = Rs.${Number(it.amount || 0).toFixed(2)}`);
-        });
-        lines.push(`------------------------`);
-        lines.push(`*NET PAYABLE: Rs.${netVal}*`);
-        lines.push(`Thank you! Wish you speedy recovery.`);
-        const shareText = lines.join('\n');
-
-        if (navigator.share) {
-            navigator.share({ title: `${pharmacyStoreName} Bill #${b.billNo}`, text: shareText }).catch(() => {});
-        } else {
-            const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-            window.open(waUrl, '_blank');
-        }
     }
 
     function reprintHistoryBill(historyIndex) {
@@ -4279,6 +5033,9 @@
             savedAt: Date.now()
         };
 
+        // Automatically remove batches that hit 0 (NIL) stock when another active batch exists
+        cleanupNilDuplicateBatches();
+
         salesHistory.unshift(newBillRecord);
         salesHistory = mergeSalesHistory(salesHistory, []);
 
@@ -4325,8 +5082,10 @@
     }
 
     // ==========================================
-    // STOCK INVENTORY TAB RENDER & SEARCH
+    // STOCK INVENTORY TAB RENDER & SEARCH (GROUPED BY NORMALIZED MEDICINE + EXPAND ALL BATCHES)
     // ==========================================
+    const expandedStockMedKeys = new Set();
+
     function filterStockSearch(val) {
         const prevY = window.scrollY;
         stockSearchFilterTerm = (val || '').trim().toUpperCase();
@@ -4334,11 +5093,300 @@
         window.scrollTo(0, prevY);
     }
 
-    function deleteStockItem(idx) {
-        if (!confirm('Are you sure you want to delete this medicine from stock?')) return;
+    function toggleStockMedicineGroup(medKey, ev) {
+        if (ev) ev.stopPropagation();
+        if (!medKey) return;
+        if (expandedStockMedKeys.has(medKey)) {
+            expandedStockMedKeys.delete(medKey);
+        } else {
+            expandedStockMedKeys.add(medKey);
+        }
+        renderStock();
+    }
+
+    function deleteStockItem(idx, ev) {
+        if (ev) ev.stopPropagation();
+        if (!confirm('Are you sure you want to delete this batch from stock?')) return;
         inventory.splice(idx, 1);
+        cleanupNilDuplicateBatches();
         safeSetItem('pharmacy_inventory', JSON.stringify(inventory));
         renderStock();
+    }
+
+    function openEditStockModal(invIdx, ev) {
+        if (ev) ev.stopPropagation();
+        const med = inventory[invIdx];
+        if (!med) return;
+
+        const modal = document.getElementById('editStockModal');
+        if (!modal) return;
+
+        const effPack = getEffectiveUnitPack(med);
+        const stockVal = Number(med.totalTablets) || 0;
+        const mrpVal = Number(med.mrp) || 0;
+        const rawPtr = Number(med.ptr);
+        const ptrVal = (!isNaN(rawPtr) && rawPtr > 0) ? rawPtr : +(mrpVal * 0.8).toFixed(2);
+        const gstVal = Number(med.gstRate) || 0;
+
+        document.getElementById('editStockInvIndex').value = String(invIdx);
+        document.getElementById('editStockName').value = String(med.name || '').toUpperCase();
+        document.getElementById('editStockSupplier').value = String(med.supplier || '').toUpperCase();
+        document.getElementById('editStockInvNo').value = String(med.invoiceNo || '').toUpperCase();
+        document.getElementById('editStockBatch').value = String(med.batch || '').toUpperCase();
+        document.getElementById('editStockExp').value = String(med.exp || '');
+        document.getElementById('editStockPack').value = formatPackText(effPack, 10);
+        const stripsInit = (stockVal % effPack === 0) ? (stockVal / effPack) : +(stockVal / effPack).toFixed(2);
+        const stripsInp = document.getElementById('editStockStrips');
+        if (stripsInp) stripsInp.value = stripsInit;
+        document.getElementById('editStockQty').value = stockVal;
+        document.getElementById('editStockPtr').value = ptrVal.toFixed(2);
+        document.getElementById('editStockMrp').value = mrpVal.toFixed(2);
+
+        const gstSel = document.getElementById('editStockGst');
+        if (gstSel) {
+            const exists = Array.from(gstSel.options).some(o => Math.abs(parseFloat(o.value) - gstVal) < 0.01);
+            if (!exists) {
+                const opt = document.createElement('option');
+                opt.value = String(gstVal);
+                opt.textContent = gstVal + '%';
+                gstSel.appendChild(opt);
+            }
+            const matchOpt = Array.from(gstSel.options).find(o => Math.abs(parseFloat(o.value) - gstVal) < 0.01);
+            gstSel.value = matchOpt ? matchOpt.value : '0';
+        }
+
+        const schedSel = document.getElementById('editStockSchedule');
+        if (schedSel) schedSel.value = normalizeScheduleType(med.scheduleType);
+
+        const supListEl = document.getElementById('editStockSupplierResults');
+        if (supListEl) { supListEl.innerHTML = ''; supListEl.style.display = 'none'; }
+        editStockSupSearchIdx = -1;
+
+        updateEditStockLivePreview();
+        modal.style.display = 'block';
+        setTimeout(() => {
+            const packInp = document.getElementById('editStockPack');
+            if (packInp) {
+                packInp.focus({ preventScroll: true });
+                packInp.select();
+            }
+        }, 30);
+    }
+
+    function closeEditStockModal() {
+        const modal = document.getElementById('editStockModal');
+        if (modal) modal.style.display = 'none';
+        const supListEl = document.getElementById('editStockSupplierResults');
+        if (supListEl) { supListEl.innerHTML = ''; supListEl.style.display = 'none'; }
+        editStockSupSearchIdx = -1;
+        const sInp = document.getElementById('stockSearchInput');
+        if (sInp && document.getElementById('stockTab')?.style.display !== 'none') {
+            sInp.focus({ preventScroll: true });
+        }
+    }
+
+    let editStockSupSearchIdx = -1;
+
+    function highlightEditStockSupItems(items) {
+        items.forEach((el, idx) => {
+            if (idx === editStockSupSearchIdx) {
+                el.classList.add('kb-active');
+                el.style.backgroundColor = '#0f766e';
+                el.style.color = '#ffffff';
+                el.querySelectorAll('small').forEach(sm => sm.style.color = '#ccfbf1');
+                el.scrollIntoView({ block: 'nearest' });
+            } else {
+                el.classList.remove('kb-active');
+                el.style.backgroundColor = '';
+                el.style.color = '';
+                el.querySelectorAll('small').forEach(sm => sm.style.color = '#475569');
+            }
+        });
+    }
+
+    function filterEditStockSupplierLiveSearch(keyword) {
+        editStockSupSearchIdx = -1;
+        const container = document.getElementById('editStockSupplierResults');
+        if (!container) return;
+        const term = (keyword || '').trim().toUpperCase();
+        const allSups = getAllSavedSuppliersList();
+        const matches = term ? allSups.filter(s => s.includes(term)) : allSups;
+
+        if (matches.length === 0) {
+            container.innerHTML = '';
+            container.style.display = 'none';
+            return;
+        }
+
+        container.innerHTML = '';
+        matches.slice(0, 25).forEach(supName => {
+            const div = document.createElement('div');
+            div.className = 'live-search-item';
+            div.innerHTML = `<strong>${supName}</strong><small>Saved Supplier — Click / Enter to select</small>`;
+            div.onclick = () => {
+                document.getElementById('editStockSupplier').value = supName;
+                container.style.display = 'none';
+                editStockSupSearchIdx = -1;
+                const invInp = document.getElementById('editStockInvNo');
+                if (invInp) { invInp.focus(); invInp.select(); }
+            };
+            container.appendChild(div);
+        });
+
+        container.style.display = 'block';
+        const items = container.querySelectorAll('.live-search-item');
+        if (items.length > 0) {
+            editStockSupSearchIdx = 0;
+            highlightEditStockSupItems(items);
+        }
+    }
+
+    function handleEditStockSupplierKeyDown(event) {
+        const container = document.getElementById('editStockSupplierResults');
+        const items = container ? container.querySelectorAll('.live-search-item') : [];
+        const isOpen = container && container.style.display === 'block' && items.length > 0;
+
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (!isOpen) {
+                filterEditStockSupplierLiveSearch(document.getElementById('editStockSupplier')?.value || '');
+                return;
+            }
+            editStockSupSearchIdx = (editStockSupSearchIdx + 1) % items.length;
+            highlightEditStockSupItems(items);
+            return;
+        }
+
+        if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (isOpen) {
+                editStockSupSearchIdx = (editStockSupSearchIdx - 1 + items.length) % items.length;
+                highlightEditStockSupItems(items);
+            }
+            return;
+        }
+
+        if (event.key === 'Enter' || event.code === 'NumpadEnter' || event.keyCode === 13) {
+            event.preventDefault();
+            if (isOpen) {
+                const idx = editStockSupSearchIdx >= 0 ? editStockSupSearchIdx : 0;
+                if (items[idx]) {
+                    items[idx].click();
+                    return;
+                }
+            }
+            if (container) container.style.display = 'none';
+            editStockSupSearchIdx = -1;
+            const invInp = document.getElementById('editStockInvNo');
+            if (invInp) { invInp.focus(); invInp.select(); }
+        } else if (event.key === 'Escape' || event.keyCode === 27) {
+            if (isOpen) {
+                event.preventDefault();
+                event.stopPropagation();
+                container.style.display = 'none';
+                editStockSupSearchIdx = -1;
+            }
+        }
+    }
+
+    function formatStripsSummary(totalTabs, packSize) {
+        const tabs = Math.max(0, Number(totalTabs) || 0);
+        const pk = Math.max(1, Number(packSize) || 1);
+        if (pk === 1) return `${tabs} Unit${tabs === 1 ? '' : 's'}`;
+        const fullStrips = Math.floor(tabs / pk);
+        const remTabs = tabs % pk;
+        if (remTabs === 0) return `${fullStrips} Strip${fullStrips === 1 ? '' : 's'}`;
+        if (fullStrips === 0) return `${remTabs} Tab${remTabs === 1 ? '' : 's'}`;
+        return `${fullStrips} Strip${fullStrips === 1 ? '' : 's'} + ${remTabs} Tab${remTabs === 1 ? '' : 's'}`;
+    }
+
+    function onEditStockPackOrStripsChange() {
+        const pack = parsePackNumber(document.getElementById('editStockPack')?.value, 1);
+        const stripsRaw = parseFloat(document.getElementById('editStockStrips')?.value);
+        const strips = (!isNaN(stripsRaw) && stripsRaw >= 0) ? stripsRaw : 0;
+        const qtyEl = document.getElementById('editStockQty');
+        if (qtyEl) qtyEl.value = Math.round(strips * pack);
+        updateEditStockLivePreview();
+    }
+
+    function onEditStockTotalTabsChange() {
+        const pack = parsePackNumber(document.getElementById('editStockPack')?.value, 1);
+        const qtyRaw = parseInt(document.getElementById('editStockQty')?.value, 10);
+        const qty = (!isNaN(qtyRaw) && qtyRaw >= 0) ? qtyRaw : 0;
+        const stripsEl = document.getElementById('editStockStrips');
+        if (stripsEl) {
+            stripsEl.value = (qty % pack === 0) ? (qty / pack) : +(qty / pack).toFixed(2);
+        }
+        updateEditStockLivePreview();
+    }
+
+    function updateEditStockLivePreview() {
+        const pack = parsePackNumber(document.getElementById('editStockPack')?.value, 1);
+        const qty = Math.max(0, parseInt(document.getElementById('editStockQty')?.value, 10) || 0);
+        const ptr = Math.max(0, parseFloat(document.getElementById('editStockPtr')?.value) || 0);
+        const mrp = Math.max(0, parseFloat(document.getElementById('editStockMrp')?.value) || 0);
+
+        const stripsEl = document.getElementById('editPrevStrips');
+        const ptrUnitEl = document.getElementById('editPrevPtrUnit');
+        const mrpUnitEl = document.getElementById('editPrevMrpUnit');
+
+        if (stripsEl) {
+            stripsEl.textContent = pack === 1 ? `${qty} Units (1's)` : `${formatStripsSummary(qty, pack)} (${qty} Tabs)`;
+        }
+        if (ptrUnitEl) ptrUnitEl.textContent = (ptr / pack).toFixed(2);
+        if (mrpUnitEl) mrpUnitEl.textContent = (mrp / pack).toFixed(2);
+    }
+
+    function saveEditedStockItem() {
+        const idxStr = document.getElementById('editStockInvIndex')?.value;
+        const invIdx = parseInt(idxStr, 10);
+        if (isNaN(invIdx) || !inventory[invIdx]) return;
+
+        const name = (document.getElementById('editStockName')?.value || '').trim().toUpperCase();
+        const supplier = (document.getElementById('editStockSupplier')?.value || '').trim().toUpperCase() || '-';
+        const invoiceNo = (document.getElementById('editStockInvNo')?.value || '').trim().toUpperCase();
+        const batch = (document.getElementById('editStockBatch')?.value || '').trim().toUpperCase() || '-';
+        const exp = (document.getElementById('editStockExp')?.value || '').trim() || '-';
+        const tabPerStrip = parsePackNumber(document.getElementById('editStockPack')?.value, 0);
+        const totalTablets = parseInt(document.getElementById('editStockQty')?.value, 10);
+        const ptr = parseFloat(document.getElementById('editStockPtr')?.value);
+        const mrp = parseFloat(document.getElementById('editStockMrp')?.value);
+        const gstRate = parseFloat(document.getElementById('editStockGst')?.value) || 0;
+        const scheduleType = normalizeScheduleType(document.getElementById('editStockSchedule')?.value);
+
+        if (!name) return alert('Please enter a valid Medicine Name.');
+        if (isNaN(tabPerStrip) || tabPerStrip < 1) return alert('Please enter a valid Packing (1 or more).');
+        if (isNaN(totalTablets) || totalTablets < 0) return alert('Please enter a valid Stock Qty (0 or more).');
+        if (isNaN(mrp) || mrp < 0) return alert('Please enter a valid MRP.');
+
+        const med = inventory[invIdx];
+        med.name = name;
+        med.supplier = supplier;
+        med.invoiceNo = invoiceNo;
+        med.batch = batch;
+        med.exp = exp;
+        med.tabPerStrip = tabPerStrip;
+        med.manualPackLocked = true;
+        med.totalTablets = totalTablets;
+        med.ptr = (!isNaN(ptr) && ptr >= 0) ? +ptr.toFixed(2) : +(mrp * 0.8).toFixed(2);
+        med.mrp = +mrp.toFixed(2);
+        med.gstRate = gstRate;
+        med.scheduleType = scheduleType;
+
+        if (supplier && supplier !== '-' && !suppliers.includes(supplier)) {
+            suppliers.push(supplier);
+            safeSetItem('pharmacy_suppliers', JSON.stringify(suppliers));
+            populateSupplierDropdown();
+        }
+
+        cleanupNilDuplicateBatches();
+        safeSetItem('pharmacy_inventory', JSON.stringify(inventory));
+
+        closeEditStockModal();
+        renderStock();
+        renderWantedList();
+        renderDeadAlertList();
+        flashShortcutToast(`✅ Updated "${name}" (Pack: ${formatPackText(tabPerStrip, 10)} | Stock: ${totalTablets} | MRP: ₹${med.mrp.toFixed(2)})`);
     }
 
     function renderStock() {
@@ -4346,56 +5394,213 @@
         if (!tbody) return;
         tbody.innerHTML = '';
 
-        const filtered = inventory.map((med, idx) => ({ med, idx })).filter(({ med }) => {
-            if (!med) return false;
-            if (!stockSearchFilterTerm) return true;
-            return (med.name || '').toUpperCase().includes(stockSearchFilterTerm) ||
-                   (med.batch || '').toUpperCase().includes(stockSearchFilterTerm) ||
-                   (med.supplier || '').toUpperCase().includes(stockSearchFilterTerm) ||
-                   (med.invoiceNo || '').toUpperCase().includes(stockSearchFilterTerm);
+        const normSearch = getMedicineGroupKey(stockSearchFilterTerm);
+
+        // Group inventory by normalized medicine key so same medicine from different suppliers NEVER duplicates
+        const groupMap = new Map();
+        inventory.forEach((med, idx) => {
+            if (!med || !med.name) return;
+            const rawUpper = String(med.name).trim().toUpperCase();
+            const gKey = getMedicineGroupKey(rawUpper);
+            if (stockSearchFilterTerm) {
+                const isMatch = rawUpper.includes(stockSearchFilterTerm) ||
+                    (normSearch && gKey.includes(normSearch)) ||
+                    (med.batch || '').toUpperCase().includes(stockSearchFilterTerm) ||
+                    (med.supplier || '').toUpperCase().includes(stockSearchFilterTerm) ||
+                    (med.invoiceNo || '').toUpperCase().includes(stockSearchFilterTerm);
+                if (!isMatch) return;
+            }
+            if (!groupMap.has(gKey)) {
+                groupMap.set(gKey, { key: gKey, displayName: rawUpper, batches: [] });
+            }
+            const grp = groupMap.get(gKey);
+            if (rawUpper.length < grp.displayName.length) {
+                grp.displayName = rawUpper;
+            }
+            grp.batches.push({ med, idx, mToExp: getMonthsToExpiry(med.exp) });
         });
 
-        if (filtered.length === 0) {
+        const groups = Array.from(groupMap.values());
+        if (groups.length === 0) {
             tbody.innerHTML = '<tr><td colspan="9" style="color:#94a3b8; padding:15px;">No stock records found.</td></tr>';
             return;
         }
 
-        filtered.forEach(({ med, idx }) => {
-            const tPerStrip = getEffectiveUnitPack(med);
-            const stockTabs = Number(med.totalTablets) || 0;
-            const stripsAvail = (stockTabs / tPerStrip).toFixed(1);
-            const mrpStrip = Number(med.mrp) || 0;
-            const mrpTab = mrpStrip / tPerStrip;
-            const rawPtr = Number(med.ptr);
-            const purRateStrip = (!isNaN(rawPtr) && rawPtr > 0) ? rawPtr : +(mrpStrip * 0.8).toFixed(2);
-            const purRateUnit = purRateStrip / tPerStrip;
-            const mToExp = getMonthsToExpiry(med.exp);
+        // Sort groups alphabetically, and sort batches within each group: active earliest expiry first (FEFO)
+        groups.sort((a, b) => a.displayName.localeCompare(b.displayName));
+        groups.forEach(grp => {
+            grp.batches.sort((a, b) => {
+                const aHas = (Number(a.med.totalTablets) || 0) > 0 ? 0 : 1;
+                const bHas = (Number(b.med.totalTablets) || 0) > 0 ? 0 : 1;
+                if (aHas !== bHas) return aHas - bHas;
+                const aExp = a.mToExp < 0 ? 1 : 0;
+                const bExp = b.mToExp < 0 ? 1 : 0;
+                if (aExp !== bExp) return aExp - bExp;
+                if (a.mToExp !== b.mToExp) return a.mToExp - b.mToExp;
+                return String(a.med.lastAddedDate || '').localeCompare(String(b.med.lastAddedDate || ''));
+            });
+        });
 
+        groups.forEach(grp => {
+            const batchCount = grp.batches.length;
+            const firstEntry = grp.batches[0];
+            const firstMed = firstEntry.med;
+
+            if (batchCount === 1) {
+                const med = firstMed;
+                const idx = firstEntry.idx;
+                const tPerStrip = getEffectiveUnitPack(med);
+                const stockTabs = Number(med.totalTablets) || 0;
+                const stripsAvail = formatStripsSummary(stockTabs, tPerStrip);
+                const mrpStrip = Number(med.mrp) || 0;
+                const mrpTab = mrpStrip / tPerStrip;
+                const rawPtr = Number(med.ptr);
+                const purRateStrip = (!isNaN(rawPtr) && rawPtr > 0) ? rawPtr : +(mrpStrip * 0.8).toFixed(2);
+                const purRateUnit = purRateStrip / tPerStrip;
+                const mToExp = firstEntry.mToExp;
+
+                let expStyle = '';
+                if (mToExp < 0) expStyle = 'color:#b91c1c; font-weight:bold;';
+                else if (mToExp <= 3) expStyle = 'color:#c2410c; font-weight:bold;';
+
+                const invInfo = med.invoiceNo ? `<br><small style="color:#0284c7;">Inv: ${med.invoiceNo}</small>` : '';
+                const packText = formatPackText(tPerStrip, 10);
+                const stockText = stockTabs === 0
+                    ? '<span class="badge-nil">NIL (0)</span>'
+                    : (tPerStrip === 1
+                        ? `<span class="stock-badge">${stockTabs} Units</span>`
+                        : `<span class="stock-badge">${stockTabs} Tabs</span><br><small>(${stripsAvail})</small>`);
+
+                const tr = document.createElement('tr');
+                tr.dataset.rowType = 'single';
+                tr.dataset.invIndex = String(idx);
+                tr.dataset.medKey = grp.key;
+                tr.innerHTML = `
+                    <td style="text-align:left;"><strong>${grp.displayName}</strong></td>
+                    <td><strong>${med.supplier || '-'}</strong>${invInfo}</td>
+                    <td style="${expStyle}">${med.batch || '-'}<br><small>${med.exp || '-'}</small></td>
+                    <td>${packText}</td>
+                    <td>${stockText}</td>
+                    <td style="font-weight:bold; color:#0369a1;">₹${purRateStrip.toFixed(2)}<br><small style="color:#475569;">(Unit: ₹${purRateUnit.toFixed(2)})</small></td>
+                    <td>₹${mrpStrip.toFixed(2)}</td>
+                    <td>₹${mrpTab.toFixed(2)}</td>
+                    <td style="white-space:nowrap;"><div style="display:inline-flex; gap:4px; align-items:center;"><button type="button" class="btn-reprint" style="background:#d97706;" onclick="openEditStockModal(${idx}, event)">✏️ Edit</button><button type="button" class="btn-danger" onclick="deleteStockItem(${idx}, event)">Del</button></div></td>
+                `;
+                tbody.appendChild(tr);
+                return;
+            }
+
+            // Multiple batches for the same medicine — show 1 combined summary row; click/Enter expands ALL batches together
+            const isExpanded = expandedStockMedKeys.has(grp.key);
+            const tPerStrip = getEffectiveUnitPack(firstMed);
+            const totalStockTabs = grp.batches.reduce((sum, b) => sum + (Number(b.med.totalTablets) || 0), 0);
+            const totalStripsAvail = formatStripsSummary(totalStockTabs, tPerStrip);
+
+            const uniqueSuppliers = Array.from(new Set(grp.batches.map(b => (b.med.supplier || '-').trim().toUpperCase()).filter(Boolean)));
+            const supSummary = uniqueSuppliers.length > 1
+                ? `${uniqueSuppliers.length} Suppliers`
+                : (uniqueSuppliers[0] || '-');
+
+            const mrpValues = grp.batches.map(b => Number(b.med.mrp) || 0);
+            const minMrp = Math.min(...mrpValues);
+            const maxMrp = Math.max(...mrpValues);
+            const mrpDisplay = Math.abs(maxMrp - minMrp) < 0.01
+                ? `₹${minMrp.toFixed(2)}`
+                : `₹${minMrp.toFixed(2)}–₹${maxMrp.toFixed(2)}`;
+
+            const unitMrpDisplay = Math.abs(maxMrp - minMrp) < 0.01
+                ? `₹${(minMrp / tPerStrip).toFixed(2)}`
+                : `₹${(minMrp / tPerStrip).toFixed(2)}–₹${(maxMrp / tPerStrip).toFixed(2)}`;
+
+            const firstRawPtr = Number(firstMed.ptr);
+            const firstPtrStrip = (!isNaN(firstRawPtr) && firstRawPtr > 0) ? firstRawPtr : +((Number(firstMed.mrp) || 0) * 0.8).toFixed(2);
+            const firstPtrUnit = firstPtrStrip / tPerStrip;
+
+            const mToExp = firstEntry.mToExp;
             let expStyle = '';
             if (mToExp < 0) expStyle = 'color:#b91c1c; font-weight:bold;';
             else if (mToExp <= 3) expStyle = 'color:#c2410c; font-weight:bold;';
 
-            const invInfo = med.invoiceNo ? `<br><small style="color:#0284c7;">Inv: ${med.invoiceNo}</small>` : '';
-            const packText = tPerStrip === 1 ? '1 Unit' : `${tPerStrip}'s`;
-            const stockText = stockTabs === 0
+            const packText = formatPackText(tPerStrip, 10);
+            const stockText = totalStockTabs === 0
                 ? '<span class="badge-nil">NIL (0)</span>'
                 : (tPerStrip === 1
-                    ? `<span class="stock-badge">${stockTabs} Units</span>`
-                    : `<span class="stock-badge">${stockTabs} Tabs</span><br><small>(${stripsAvail} Strips)</small>`);
+                    ? `<span class="stock-badge">${totalStockTabs} Units</span><br><small>Total (${batchCount} Batches)</small>`
+                    : `<span class="stock-badge">${totalStockTabs} Tabs</span><br><small>Total (${totalStripsAvail})</small>`);
 
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td style="text-align:left;"><strong>${med.name}</strong></td>
-                <td><strong>${med.supplier || '-'}</strong>${invInfo}</td>
-                <td style="${expStyle}">${med.batch || '-'}<br><small>${med.exp || '-'}</small></td>
+            const groupTr = document.createElement('tr');
+            groupTr.className = 'stock-group-row' + (isExpanded ? ' expanded-group' : '');
+            groupTr.dataset.rowType = 'group';
+            groupTr.dataset.medKey = grp.key;
+            groupTr.onclick = (ev) => toggleStockMedicineGroup(grp.key, ev);
+            groupTr.innerHTML = `
+                <td style="text-align:left;">
+                    <strong>${grp.displayName}</strong>
+                    <span class="stock-batch-pill">📦 ${batchCount} BATCHES ${isExpanded ? '▲' : '▼'}</span>
+                </td>
+                <td><strong>${supSummary}</strong><br><small style="color:#0284c7;">Click / Enter to ${isExpanded ? 'Hide' : 'View All'}</small></td>
+                <td style="${expStyle}">${firstMed.batch || '-'}<br><small>First Exp: ${firstMed.exp || '-'}</small></td>
                 <td>${packText}</td>
                 <td>${stockText}</td>
-                <td style="font-weight:bold; color:#0369a1;">₹${purRateStrip.toFixed(2)}<br><small style="color:#475569;">(Unit: ₹${purRateUnit.toFixed(2)})</small></td>
-                <td>₹${mrpStrip.toFixed(2)}</td>
-                <td>₹${mrpTab.toFixed(2)}</td>
-                <td><button type="button" class="btn-danger" onclick="deleteStockItem(${idx})">Del</button></td>
+                <td style="font-weight:bold; color:#0369a1;">₹${firstPtrStrip.toFixed(2)}<br><small style="color:#475569;">(Unit: ₹${firstPtrUnit.toFixed(2)})</small></td>
+                <td>${mrpDisplay}</td>
+                <td>${unitMrpDisplay}</td>
+                <td><button type="button" class="btn-reprint stock-toggle-btn" style="background:${isExpanded ? '#0f766e' : '#0284c7'};">${isExpanded ? 'Hide ▲' : 'View ▼'}</button></td>
             `;
-            tbody.appendChild(tr);
+            const toggleBtn = groupTr.querySelector('.stock-toggle-btn');
+            if (toggleBtn) toggleBtn.onclick = (ev) => toggleStockMedicineGroup(grp.key, ev);
+            tbody.appendChild(groupTr);
+
+            if (isExpanded) {
+                grp.batches.forEach(({ med, idx, mToExp: bExp }, bIdx) => {
+                    const bPack = getEffectiveUnitPack(med);
+                    const bStock = Number(med.totalTablets) || 0;
+                    const bStrips = formatStripsSummary(bStock, bPack);
+                    const bMrp = Number(med.mrp) || 0;
+                    const bMrpUnit = bMrp / bPack;
+                    const bRawPtr = Number(med.ptr);
+                    const bPtr = (!isNaN(bRawPtr) && bRawPtr > 0) ? bRawPtr : +(bMrp * 0.8).toFixed(2);
+                    const bPtrUnit = bPtr / bPack;
+
+                    let bExpStyle = '';
+                    let bBadge = '';
+                    if (bExp < 0) {
+                        bExpStyle = 'color:#b91c1c; font-weight:bold;';
+                        bBadge = '<span class="badge-expired" style="margin-left:4px;">EXPIRED</span>';
+                    } else if (bExp <= 3) {
+                        bExpStyle = 'color:#c2410c; font-weight:bold;';
+                        bBadge = `<span class="badge-near-exp" style="margin-left:4px;">EXP ${bExp}M</span>`;
+                    } else if (bIdx === 0 && bStock > 0) {
+                        bBadge = '<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:1px 5px; border-radius:4px; font-weight:bold; font-size:9.5px; margin-left:4px;">⭐ FIRST EXP</span>';
+                    }
+
+                    const bInvInfo = med.invoiceNo ? `<br><small style="color:#0284c7;">Inv: ${med.invoiceNo}</small>` : '';
+                    const bPackText = formatPackText(bPack, 10);
+                    const bStockText = bStock === 0
+                        ? '<span class="badge-nil">NIL (0)</span>'
+                        : (bPack === 1
+                            ? `<span class="stock-badge">${bStock} Units</span>`
+                            : `<span class="stock-badge">${bStock} Tabs</span><br><small>(${bStrips})</small>`);
+
+                    const subTr = document.createElement('tr');
+                    subTr.className = 'stock-batch-subrow';
+                    subTr.dataset.rowType = 'subbatch';
+                    subTr.dataset.invIndex = String(idx);
+                    subTr.dataset.medKey = grp.key;
+                    subTr.innerHTML = `
+                        <td style="text-align:left; padding-left:22px;">↳ <strong>Batch #${bIdx + 1}: ${med.batch || '-'}</strong>${bBadge}</td>
+                        <td><strong>${med.supplier || '-'}</strong>${bInvInfo}</td>
+                        <td style="${bExpStyle}">${med.batch || '-'}<br><small>${med.exp || '-'}</small></td>
+                        <td>${bPackText}</td>
+                        <td>${bStockText}</td>
+                        <td style="font-weight:bold; color:#0369a1;">₹${bPtr.toFixed(2)}<br><small style="color:#475569;">(Unit: ₹${bPtrUnit.toFixed(2)})</small></td>
+                        <td>₹${bMrp.toFixed(2)}</td>
+                        <td>₹${bMrpUnit.toFixed(2)}</td>
+                        <td style="white-space:nowrap;"><div style="display:inline-flex; gap:4px; align-items:center;"><button type="button" class="btn-reprint" style="background:#d97706;" onclick="openEditStockModal(${idx}, event)">✏️ Edit</button><button type="button" class="btn-danger" onclick="deleteStockItem(${idx}, event)">Del</button></div></td>
+                    `;
+                    tbody.appendChild(subTr);
+                });
+            }
         });
     }
 
@@ -5218,6 +6423,33 @@ Proceed?`;
     let docDropdownIdx = -1;
 
     function handleMedSearchKeyDown(event) {
+        const bp = document.getElementById('batchPickerResults');
+        const bpItems = bp ? bp.querySelectorAll('.live-search-item') : [];
+        if (bp && bp.style.display === 'block' && bpItems.length > 0) {
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                activeBatchPickerIdx = (activeBatchPickerIdx + 1) % bpItems.length;
+                updateBatchPickerHighlight(bpItems);
+                return;
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                activeBatchPickerIdx = (activeBatchPickerIdx - 1 + bpItems.length) % bpItems.length;
+                updateBatchPickerHighlight(bpItems);
+                return;
+            } else if (event.key === 'Enter' || event.code === 'NumpadEnter' || event.keyCode === 13) {
+                event.preventDefault();
+                const targetIdx = activeBatchPickerIdx >= 0 ? activeBatchPickerIdx : 0;
+                if (bpItems[targetIdx]) {
+                    bpItems[targetIdx].click();
+                }
+                return;
+            } else if (event.key === 'Escape' || event.keyCode === 27) {
+                event.preventDefault();
+                closeBatchPickerDropdown();
+                return;
+            }
+        }
+
         const container = document.getElementById('liveSearchResults');
         const items = container ? container.querySelectorAll('.live-search-item') : [];
         if (!items.length || container.style.display === 'none') {
@@ -5233,7 +6465,7 @@ Proceed?`;
             event.preventDefault();
             activeSearchHighlightIdx = (activeSearchHighlightIdx - 1 + items.length) % items.length;
             updateSearchHighlight(items);
-        } else if (event.key === 'Enter') {
+        } else if (event.key === 'Enter' || event.code === 'NumpadEnter' || event.keyCode === 13) {
             event.preventDefault();
             const targetIdx = activeSearchHighlightIdx >= 0 ? activeSearchHighlightIdx : 0;
             if (items[targetIdx]) {
@@ -5379,7 +6611,8 @@ Proceed?`;
         closeQuickStockModal();
         closeSupplierModal();
         closeQuickProductMasterModal();
-        ['liveSearchResults', 'purLiveSearchResults', 'doctorSearchResults', 'purSupplierDropdownList', 'wMedLiveSearchResults', 'wSupplierLiveSearchResults', 'qMedLiveSearchResults', 'adminZeroMedSearchResults'].forEach(id => {
+        closeEditStockModal();
+        ['liveSearchResults', 'batchPickerResults', 'purLiveSearchResults', 'doctorSearchResults', 'purSupplierDropdownList', 'wMedLiveSearchResults', 'wSupplierLiveSearchResults', 'qMedLiveSearchResults', 'adminZeroMedSearchResults', 'editStockSupplierResults'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });
@@ -5397,6 +6630,11 @@ Proceed?`;
 
         if (keyName === 'Escape' || keyName === 'Esc' || keyCode === 27) {
             e.preventDefault();
+            const editStockMod = document.getElementById('editStockModal');
+            if (editStockMod && editStockMod.style.display === 'block') {
+                closeEditStockModal();
+                return;
+            }
             const supPopup = document.getElementById('supplierAddedPopupModal');
             if (supPopup && supPopup.style.display === 'block') {
                 closeSupplierAddedPopup();
@@ -5535,7 +6773,7 @@ Proceed?`;
 
         const activeTag = (document.activeElement && document.activeElement.tagName) ? document.activeElement.tagName.toUpperCase() : '';
         const isTypingField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
-        const liveSearchOpen = ['liveSearchResults', 'purLiveSearchResults', 'doctorSearchResults', 'purSupplierDropdownList', 'wMedLiveSearchResults'].some(id => {
+        const liveSearchOpen = ['liveSearchResults', 'batchPickerResults', 'purLiveSearchResults', 'doctorSearchResults', 'purSupplierDropdownList', 'wMedLiveSearchResults'].some(id => {
             const el = document.getElementById(id);
             return el && el.style.display === 'block';
         });
@@ -5584,9 +6822,15 @@ Proceed?`;
         if (keyName === 'F9' || keyCode === 120) {
             e.preventDefault();
             e.stopPropagation();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
             const f9Modal = document.getElementById('f9DiscountModal');
             if (f9Modal && f9Modal.style.display === 'block') {
                 confirmF9DiscountAndPrint();
+                return;
+            }
+            if (document.activeElement && document.activeElement.id === 'docName') {
+                window._discountLockUntil = Date.now() + 250;
+                openF9DiscountModal();
                 return;
             }
             startBillCheckoutFlow();
@@ -5639,22 +6883,27 @@ Proceed?`;
             alert('Please add at least one medicine to the bill first.');
             return;
         }
-        if (isMobileViewport()) {
-            openF9DiscountModal();
-            return;
-        }
         const f9Modal = document.getElementById('f9DiscountModal');
         if (f9Modal) f9Modal.style.display = 'none';
 
-        switchTab('billingTab');
-        setTimeout(() => {
+        const billTabEl = document.getElementById('billingTab');
+        const alreadyOnBilling = billTabEl && billTabEl.style.display !== 'none';
+
+        const focusPayMode = () => {
             const paySel = document.getElementById('billPaymentMode');
             if (paySel) {
-                paySel.focus();
+                paySel.focus({ preventScroll: true });
                 paySel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
-            flashShortcutToast('💵/📱 Select CASH or UPI → Press Enter');
-        }, 30);
+            flashShortcutToast('💵/📱 Payment → Enter → Customer → Enter → Doctor → Enter');
+        };
+
+        if (!alreadyOnBilling) {
+            switchTab('billingTab');
+            setTimeout(focusPayMode, 75);
+        } else {
+            focusPayMode();
+        }
     }
 
     function openF9DiscountModal() {
@@ -5663,7 +6912,7 @@ Proceed?`;
             alert('Please add at least one medicine to the bill first.');
             return;
         }
-        ['liveSearchResults', 'purLiveSearchResults', 'doctorSearchResults', 'purSupplierDropdownList', 'wMedLiveSearchResults'].forEach(id => {
+        ['liveSearchResults', 'batchPickerResults', 'purLiveSearchResults', 'doctorSearchResults', 'purSupplierDropdownList', 'wMedLiveSearchResults'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });
@@ -5675,6 +6924,17 @@ Proceed?`;
             saveAndCompleteBill();
             return;
         }
+
+        const custVal = (document.getElementById('custName')?.value || '').trim().toUpperCase() || 'WALK-IN CUSTOMER';
+        const docVal = (document.getElementById('docName')?.value || '').trim().toUpperCase() || '-';
+        const payVal = document.getElementById('billPaymentMode')?.value || 'CASH';
+
+        const cEl = document.getElementById('f9ModalCustomer');
+        const dEl = document.getElementById('f9ModalDoctor');
+        const pEl = document.getElementById('f9ModalPayMode');
+        if (cEl) cEl.textContent = custVal;
+        if (dEl) dEl.textContent = docVal;
+        if (pEl) pEl.textContent = payVal === 'UPI' ? '📱 UPI' : '💵 CASH';
 
         const currentDisc = parseFloat(mainDisc ? mainDisc.value : '0') || 0;
         discInp.value = currentDisc;
@@ -5690,9 +6950,9 @@ Proceed?`;
         flashShortcutToast('🏷️ Discount % (0 / Type % → Enter = Print)');
         setTimeout(() => {
             modal.style.display = 'block';
-            discInp.focus();
+            discInp.focus({ preventScroll: true });
             discInp.select();
-        }, 30);
+        }, 40);
     }
 
     function closeF9DiscountModal() {
@@ -5723,6 +6983,9 @@ Proceed?`;
         if (event.key === 'Enter' || event.code === 'NumpadEnter' || event.keyCode === 13) {
             event.preventDefault();
             event.stopPropagation();
+            if (window._discountLockUntil && Date.now() < window._discountLockUntil) {
+                return;
+            }
             confirmF9DiscountAndPrint();
         } else if (event.key === 'Escape' || event.keyCode === 27) {
             event.preventDefault();
@@ -5788,10 +7051,23 @@ Proceed?`;
         const row = rows[idx];
 
         if (contextType === 'stock') {
-            const medNameCell = row.querySelector('td strong');
-            const medName = medNameCell ? medNameCell.textContent.trim().toUpperCase() : '';
-            const invIdx = inventory.findIndex(m => m && (m.name || '').toUpperCase() === medName);
-            if (invIdx !== -1) {
+            const rowType = row.dataset.rowType || '';
+            const medKey = (row.dataset.medKey || '').trim().toUpperCase();
+            if (rowType === 'group' && medKey) {
+                const wasExpanded = expandedStockMedKeys.has(medKey);
+                toggleStockMedicineGroup(medKey);
+                // Re-highlight the toggled group row (or its first batch sub-row if just expanded)
+                setTimeout(() => {
+                    const updatedRows = Array.from(tbody.querySelectorAll('tr')).filter(r => r.querySelector('td') && !r.textContent.includes('No '));
+                    const targetRowIdx = updatedRows.findIndex(r => r.dataset.rowType === 'group' && r.dataset.medKey === medKey);
+                    if (targetRowIdx !== -1) {
+                        highlightBodyRow(tbodyId, wasExpanded ? targetRowIdx : Math.min(targetRowIdx + 1, updatedRows.length - 1));
+                    }
+                }, 15);
+                return;
+            }
+            const invIdx = row.dataset.invIndex !== undefined ? parseInt(row.dataset.invIndex, 10) : -1;
+            if (!isNaN(invIdx) && invIdx >= 0 && inventory[invIdx]) {
                 switchTab('billingTab');
                 setTimeout(() => selectLiveMedicine(invIdx), 50);
             }
@@ -5824,6 +7100,13 @@ Proceed?`;
             if (tabRowHighlightIdx[tbodyId] >= 0) {
                 event.preventDefault();
                 activateHighlightedTableRow(tbodyId, contextType);
+            }
+        } else if (contextType === 'stock' && event.ctrlKey && (event.key === 'e' || event.key === 'E') && tabRowHighlightIdx[tbodyId] >= 0) {
+            const row = rows[tabRowHighlightIdx[tbodyId]];
+            const invIdx = row && row.dataset.invIndex !== undefined ? parseInt(row.dataset.invIndex, 10) : -1;
+            if (!isNaN(invIdx) && invIdx >= 0 && inventory[invIdx]) {
+                event.preventDefault();
+                openEditStockModal(invIdx);
             }
         } else if (contextType === 'alert' && (event.key === 'r' || event.key === 'R') && tabRowHighlightIdx[tbodyId] >= 0) {
             const row = rows[tabRowHighlightIdx[tbodyId]];
