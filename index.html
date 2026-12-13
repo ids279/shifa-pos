@@ -252,6 +252,7 @@
         .badge-expired { background: #fee2e2; color: #b91c1c; border: 1px solid #f87171; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; }
         .badge-near-exp { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; }
         .badge-dead { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; }
+        .badge-no-disc { display: inline-block; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 1px 5px; border-radius: 4px; font-weight: bold; font-size: 9.5px; margin-left: 5px; vertical-align: middle; }
         .stock-group-row { cursor: pointer; }
         .stock-group-row.expanded-group td { background-color: #f0fdfa; border-bottom: 1.5px solid #0f766e; }
         .stock-batch-subrow td { background-color: #f8fafc; font-size: 12.5px; border-left: 3px solid #0284c7; }
@@ -544,7 +545,7 @@
             }
             .pos-grid-table tbody td:nth-child(1) { width: auto; }
             .pos-grid-table tbody td:nth-child(2) { flex: 1 1 70%; font-size: 13px; }
-            .pos-grid-table tbody td:nth-child(10) { width: auto; }
+            .pos-grid-table tbody td:nth-child(11) { width: auto; }
 
             /* Active POS entry row as compact grid inside phone width */
             .pos-active-entry-row {
@@ -567,7 +568,7 @@
             .pos-active-entry-row td:nth-child(1) { display: none; }
             .pos-active-entry-row td:nth-child(2) { grid-column: 1 / -1; }
             .pos-active-entry-row td:nth-child(6) input { width: 100% !important; }
-            .pos-active-entry-row td:nth-child(10) { grid-column: 1 / -1; text-align: right; }
+            .pos-active-entry-row td:nth-child(11) { grid-column: 1 / -1; text-align: right; }
             #activeRowStatusBadge { display: none !important; }
             .mobile-add-btn { display: block !important; width: 100%; padding: 8px; font-size: 13.5px; }
 
@@ -805,6 +806,7 @@
                                 <th style="width:85px;">Rate (₹)</th>
                                 <th style="width:65px;">GST%</th>
                                 <th style="width:110px;">Total (₹)</th>
+                                <th style="width:50px;" title="Uncheck to exclude item from bill discount">Disc</th>
                                 <th style="width:52px;">Del</th>
                             </tr>
                         </thead>
@@ -829,6 +831,7 @@
                                 <td style="font-weight:600;">₹ <span id="dispTabUnitPrice">0.00</span></td>
                                 <td id="dispGstCell" style="color:#0284c7; font-weight:600;">0%</td>
                                 <td style="font-weight:bold; font-size:14.5px; color:#0f766e;">₹ <span id="itemTotalVal">0.00</span></td>
+                                <td id="dispDiscCell" style="font-size:11px; font-weight:bold; color:#15803d;">YES</td>
                                 <td style="font-size:11px; color:#0f766e; font-weight:bold;">
                                     <span id="activeRowStatusBadge">AUTO</span>
                                     <button type="button" id="btnAddMedToBill" class="mobile-add-btn" onclick="addMedicineToBill()">+ Add</button>
@@ -1542,6 +1545,11 @@
                 <span>Bill Sub-Total:</span>
                 <strong>₹ <span id="f9ModalSubTotal">0.00</span></strong>
             </div>
+            <div id="f9ModalDiscRow" style="display:none; justify-content:space-between; margin-bottom:4px; color:#dc2626; font-weight:600;">
+                <span>Discount (<span id="f9ModalDiscPct">0</span>%):</span>
+                <span>- ₹ <span id="f9ModalDiscAmt">0.00</span></span>
+            </div>
+            <div id="f9ModalNoDiscNote" style="display:none; font-size:11.5px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; border-radius:4px; padding:4px 7px; margin-bottom:4px;"></div>
             <div style="display:flex; justify-content:space-between; font-size:17px; color:#0f766e; border-top:1px dashed #94a3b8; padding-top:6px; margin-top:4px;">
                 <strong>Net Payable:</strong>
                 <strong>₹ <span id="f9ModalNetTotal">0.00</span></strong>
@@ -1660,6 +1668,13 @@
                     <option value="SCHEDULE H1">SCHEDULE H1</option>
                 </select>
             </div>
+        </div>
+
+        <div class="form-group" style="background:#fef2f2; border:1.5px solid #fca5a5; border-radius:6px; padding:8px 10px; margin-bottom:10px;">
+            <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer; color:#b91c1c; font-size:12.5px; font-weight:bold;">
+                <input type="checkbox" id="editStockNoDiscount" style="width:17px; height:17px; cursor:pointer; accent-color:#dc2626;">
+                <span>🚫 No Discount Item (Exclude from Sales Bill discount)</span>
+            </label>
         </div>
 
         <div id="editStockLivePreview" style="background:#f0fdfa; border:1.5px dashed #0f766e; border-radius:8px; padding:8px 12px; font-size:12.5px; margin-bottom:12px; color:#0f766e; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
@@ -4700,6 +4715,14 @@
         document.getElementById('dispTabUnitPrice').textContent = (mrpVal / tPerStrip).toFixed(2);
         const gstCell = document.getElementById('dispGstCell');
         if (gstCell) gstCell.textContent = (parseFloat(med.gstRate) || 0) + '%';
+        const discCell = document.getElementById('dispDiscCell');
+        if (discCell) {
+            if (med.noDiscount) {
+                discCell.innerHTML = '<span style="color:#dc2626;">NO</span>';
+            } else {
+                discCell.innerHTML = '<span style="color:#15803d;">YES</span>';
+            }
+        }
 
         const expBox = document.getElementById('dispExpBox');
         const warnBanner = document.getElementById('expiryWarningBanner');
@@ -4831,7 +4854,8 @@
             currentBillItems.push({
                 invIndex: selIdx, name: med.name, batch: med.batch || '-', exp: med.exp || '-',
                 qty: calc.reqTablets, unitPrice: calc.unitPrice, gstRate: calc.gstRate,
-                taxable: calc.taxable, gstAmt: calc.gstAmt, amount: calc.totalAmount
+                taxable: calc.taxable, gstAmt: calc.gstAmt, amount: calc.totalAmount,
+                noDiscount: !!med.noDiscount
             });
         }
         renderBillTable();
@@ -4842,6 +4866,8 @@
         document.getElementById('dispStockWrap').innerHTML = '<span id="dispStock">-</span>';
         document.getElementById('dispTabUnitPrice').textContent = "0.00";
         document.getElementById('dispGstCell').textContent = "0%";
+        const dcEl = document.getElementById('dispDiscCell');
+        if (dcEl) dcEl.innerHTML = '<span style="color:#15803d;">YES</span>';
         document.getElementById('itemTotalVal').textContent = "0.00";
         document.getElementById('billQtyTabs').value = "";
         document.getElementById('medSelectedInfo').style.display = "none";
@@ -4856,16 +4882,23 @@
         }, 10);
     }
 
+    function toggleBillItemDiscount(idx, isAllowed) {
+        if (!currentBillItems[idx]) return;
+        currentBillItems[idx].noDiscount = !isAllowed;
+        renderBillTable();
+    }
+
     function renderBillTable() {
         const tbody = document.getElementById('billItemsBody');
         tbody.innerHTML = '';
         currentBillItems.forEach((item, index) => {
             const med = inventory[item.invIndex];
             const remStock = med ? (Number(med.totalTablets) || 0) : '-';
+            const noDiscBadge = item.noDiscount ? '<span class="badge-no-disc">NO DISC</span>' : '';
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td style="color:#64748b; font-weight:bold;">${index + 1}</td>
-                <td style="text-align:left;"><strong>${item.name}</strong></td>
+                <td style="text-align:left;"><strong>${item.name}</strong>${noDiscBadge}</td>
                 <td>${item.batch}</td>
                 <td>${item.exp}</td>
                 <td>${remStock}</td>
@@ -4873,6 +4906,7 @@
                 <td>₹${item.unitPrice.toFixed(2)}</td>
                 <td>${item.gstRate}%</td>
                 <td style="font-weight:bold;">₹${item.amount.toFixed(2)}</td>
+                <td><input type="checkbox" ${item.noDiscount ? '' : 'checked'} onchange="toggleBillItemDiscount(${index}, this.checked)" title="Checked = Discount Allowed | Unchecked = No Discount" style="width:16px; height:16px; cursor:pointer; accent-color:#0f766e;"></td>
                 <td><button type="button" class="btn-danger" onclick="removeBillItem(${index})">X</button></td>
             `;
             tbody.appendChild(tr);
@@ -4888,11 +4922,11 @@
 
     function updateGrandTotal() {
         let discPercent = parseFloat(document.getElementById('billDiscount').value) || 0;
-        let mult = (1 - (discPercent / 100));
         let totalTaxable = 0, totalGst = 0, undiscounted = 0, grandTotal = 0, gstBuckets = {};
 
         currentBillItems.forEach(item => {
-            let adjTax = item.taxable * mult, adjGst = item.gstAmt * mult, adjGross = item.amount * mult;
+            let itemMult = item.noDiscount ? 1 : (1 - (discPercent / 100));
+            let adjTax = item.taxable * itemMult, adjGst = item.gstAmt * itemMult, adjGross = item.amount * itemMult;
             undiscounted += item.amount; totalTaxable += adjTax; totalGst += adjGst; grandTotal += adjGross;
             if (item.gstRate > 0) {
                 if (!gstBuckets[item.gstRate]) gstBuckets[item.gstRate] = { taxable: 0, gst: 0 };
@@ -4905,10 +4939,11 @@
         document.getElementById('billTotalGstAmount').textContent = totalGst.toFixed(2);
         document.getElementById('billGrandTotal').textContent = grandTotal.toFixed(2);
 
+        const actualDiscAmt = undiscounted - grandTotal;
         const discountRow = document.getElementById('discountPrintRow');
-        if (discPercent > 0 && currentBillItems.length > 0) {
+        if (discPercent > 0 && actualDiscAmt > 0.005 && currentBillItems.length > 0) {
             document.getElementById('discountPercentPrint').textContent = discPercent;
-            document.getElementById('discountAmountPrint').textContent = (undiscounted - grandTotal).toFixed(2);
+            document.getElementById('discountAmountPrint').textContent = actualDiscAmt.toFixed(2);
             discountRow.style.display = 'flex';
         } else discountRow.style.display = 'none';
 
@@ -4958,6 +4993,30 @@
         const taxVal = Number(billData.taxableTotal ?? billData.taxable ?? 0);
         const netVal = Number(billData.grandTotal ?? billData.total ?? 0);
 
+        let computedSubTotal = 0;
+        if (Array.isArray(billData.items)) {
+            billData.items.forEach(it => { computedSubTotal += Number(it.amount) || 0; });
+        }
+        const subTotalVal = Number(billData.subTotal ?? computedSubTotal);
+
+        let discPct = Number(billData.discountPercent);
+        if (isNaN(discPct) && billData.discount && billData.discount !== '-') {
+            discPct = parseFloat(String(billData.discount).replace(/[^\d.]/g, '')) || 0;
+        }
+        if (isNaN(discPct)) discPct = 0;
+
+        let discAmt = Number(billData.discountAmount);
+        if (isNaN(discAmt)) {
+            discAmt = Math.max(0, +(subTotalVal - netVal).toFixed(2));
+        }
+
+        let discountRowsHtml = '';
+        if (discPct > 0 && discAmt > 0.005) {
+            discountRowsHtml = `
+            <div style="display:flex;justify-content:space-between;margin-top:4px;border-top:1px dashed #999;padding-top:4px;"><span>Sub-Total:</span><span>₹${subTotalVal.toFixed(2)}</span></div>
+            <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>Discount (${discPct}%):</span><span>- ₹${discAmt.toFixed(2)}</span></div>`;
+        }
+
         const receiptHTML = `<!DOCTYPE html><html><head><title>${pdfFilename}</title>
             <style>*{box-sizing:border-box;font-family:sans-serif;}body{padding:10px;font-size:12px;}.header{text-align:center;border-bottom:2px solid #000;padding-bottom:5px;}
             .meta{display:flex;justify-content:space-between;margin:6px 0;}table{width:100%;border-collapse:collapse;font-size:11px;}
@@ -4968,7 +5027,7 @@
             <div style="text-align:right;"><strong>Date:</strong> ${billData.date}<br><strong>Doctor:</strong> ${billData.doctor || '-'}</div></div>
             <table><thead><tr><th style="text-align:left;">Item</th><th>Batch</th><th>Exp</th><th>Qty</th><th>Rate</th><th>GST</th><th style="text-align:right;">Total</th></tr></thead><tbody>${itemRows}</tbody></table>
             <div style="border-top:1px solid #000;padding-top:5px;margin-top:6px;">
-            <div style="display:flex;justify-content:space-between;"><span>Taxable Base:</span><span>₹${taxVal.toFixed(2)}</span></div>${gstRows}
+            <div style="display:flex;justify-content:space-between;"><span>Taxable Base:</span><span>₹${taxVal.toFixed(2)}</span></div>${gstRows}${discountRowsHtml}
             <div class="grand"><span>NET PAYABLE (${billData.paymentMode || 'CASH'}):</span><span>₹${netVal.toFixed(2)}</span></div></div>
             <p style="text-align:center;margin-top:12px;font-size:11px;">*** Wish You Speedy Recovery! ***</p></body></html>`;
 
@@ -5002,15 +5061,16 @@
         const gstTotal = parseFloat(document.getElementById('billTotalGstAmount').textContent) || 0;
         const discGiven = parseFloat(document.getElementById('billDiscount').value) || 0;
 
-        let undiscountedTotal = 0, gstBuckets = {}, mult = (1 - (discGiven / 100));
+        let undiscountedTotal = 0, gstBuckets = {};
         const billSavedItems = currentBillItems.map(item => ({ ...item }));
 
         currentBillItems.forEach(item => {
+            const itemMult = item.noDiscount ? 1 : (1 - (discGiven / 100));
             undiscountedTotal += item.amount;
             if (item.gstRate > 0) {
                 if (!gstBuckets[item.gstRate]) gstBuckets[item.gstRate] = { taxable: 0, gst: 0 };
-                gstBuckets[item.gstRate].taxable += item.taxable * mult;
-                gstBuckets[item.gstRate].gst += item.gstAmt * mult;
+                gstBuckets[item.gstRate].taxable += item.taxable * itemMult;
+                gstBuckets[item.gstRate].gst += item.gstAmt * itemMult;
             }
             const med = inventory[item.invIndex];
             if (med) {
@@ -5019,6 +5079,9 @@
             }
         });
 
+        const actualDiscAmt = Math.max(0, +(undiscountedTotal - gTotal).toFixed(2));
+        const effectiveDiscPct = (discGiven > 0 && actualDiscAmt > 0.005) ? discGiven : 0;
+
         const newBillRecord = {
             billNo: bNo,
             date: bDate,
@@ -5026,10 +5089,14 @@
             doctor: dName,
             paymentMode: pMode,
             items: billSavedItems,
+            subTotal: +undiscountedTotal.toFixed(2),
             taxable: taxableTotal,
             gst: gstTotal,
+            gstBuckets: gstBuckets,
             total: gTotal,
-            discount: discGiven > 0 ? `${discGiven}%` : '-',
+            discount: effectiveDiscPct > 0 ? `${effectiveDiscPct}%` : '-',
+            discountPercent: effectiveDiscPct,
+            discountAmount: effectiveDiscPct > 0 ? actualDiscAmt : 0,
             savedAt: Date.now()
         };
 
@@ -5067,8 +5134,8 @@
 
         executeDirectPrint({
             billNo: bNo, date: bDate, customer: cName, doctor: dName, paymentMode: pMode,
-            items: billSavedItems, taxableTotal, gstTotal, gstBuckets,
-            discountPercent: discGiven, discountAmount: undiscountedTotal - gTotal, grandTotal: gTotal
+            items: billSavedItems, subTotal: +undiscountedTotal.toFixed(2), taxableTotal, gstTotal, gstBuckets,
+            discountPercent: effectiveDiscPct, discountAmount: effectiveDiscPct > 0 ? actualDiscAmt : 0, grandTotal: gTotal
         });
 
         setTimeout(() => {
@@ -5157,6 +5224,8 @@
 
         const schedSel = document.getElementById('editStockSchedule');
         if (schedSel) schedSel.value = normalizeScheduleType(med.scheduleType);
+        const noDiscChk = document.getElementById('editStockNoDiscount');
+        if (noDiscChk) noDiscChk.checked = !!med.noDiscount;
 
         const supListEl = document.getElementById('editStockSupplierResults');
         if (supListEl) { supListEl.innerHTML = ''; supListEl.style.display = 'none'; }
@@ -5372,6 +5441,7 @@
         med.mrp = +mrp.toFixed(2);
         med.gstRate = gstRate;
         med.scheduleType = scheduleType;
+        med.noDiscount = !!(document.getElementById('editStockNoDiscount')?.checked);
 
         if (supplier && supplier !== '-' && !suppliers.includes(supplier)) {
             suppliers.push(supplier);
@@ -5475,8 +5545,9 @@
                 tr.dataset.rowType = 'single';
                 tr.dataset.invIndex = String(idx);
                 tr.dataset.medKey = grp.key;
+                const noDiscTag = med.noDiscount ? '<span class="badge-no-disc">NO DISC</span>' : '';
                 tr.innerHTML = `
-                    <td style="text-align:left;"><strong>${grp.displayName}</strong></td>
+                    <td style="text-align:left;"><strong>${grp.displayName}</strong>${noDiscTag}</td>
                     <td><strong>${med.supplier || '-'}</strong>${invInfo}</td>
                     <td style="${expStyle}">${med.batch || '-'}<br><small>${med.exp || '-'}</small></td>
                     <td>${packText}</td>
@@ -5587,8 +5658,9 @@
                     subTr.dataset.rowType = 'subbatch';
                     subTr.dataset.invIndex = String(idx);
                     subTr.dataset.medKey = grp.key;
+                    const bNoDiscTag = med.noDiscount ? '<span class="badge-no-disc">NO DISC</span>' : '';
                     subTr.innerHTML = `
-                        <td style="text-align:left; padding-left:22px;">↳ <strong>Batch #${bIdx + 1}: ${med.batch || '-'}</strong>${bBadge}</td>
+                        <td style="text-align:left; padding-left:22px;">↳ <strong>Batch #${bIdx + 1}: ${med.batch || '-'}</strong>${bBadge}${bNoDiscTag}</td>
                         <td><strong>${med.supplier || '-'}</strong>${bInvInfo}</td>
                         <td style="${bExpStyle}">${med.batch || '-'}<br><small>${med.exp || '-'}</small></td>
                         <td>${bPackText}</td>
@@ -6974,9 +7046,42 @@ Proceed?`;
         if (mainDisc) mainDisc.value = pct;
         updateGrandTotal();
 
-        const netEl = document.getElementById('f9ModalNetTotal');
+        let rawSub = 0;
+        let noDiscCount = 0;
+        currentBillItems.forEach(it => {
+            rawSub += Number(it.amount) || 0;
+            if (it.noDiscount) noDiscCount++;
+        });
+
         const grandEl = document.getElementById('billGrandTotal');
-        if (netEl && grandEl) netEl.textContent = grandEl.textContent;
+        const netVal = parseFloat(grandEl ? grandEl.textContent : '0') || 0;
+        const discAmt = Math.max(0, +(rawSub - netVal).toFixed(2));
+
+        const netEl = document.getElementById('f9ModalNetTotal');
+        if (netEl) netEl.textContent = netVal.toFixed(2);
+
+        const discRowEl = document.getElementById('f9ModalDiscRow');
+        const discPctEl = document.getElementById('f9ModalDiscPct');
+        const discAmtEl = document.getElementById('f9ModalDiscAmt');
+        if (discRowEl) {
+            if (pct > 0 && discAmt > 0.005) {
+                if (discPctEl) discPctEl.textContent = pct;
+                if (discAmtEl) discAmtEl.textContent = discAmt.toFixed(2);
+                discRowEl.style.display = 'flex';
+            } else {
+                discRowEl.style.display = 'none';
+            }
+        }
+
+        const noDiscNoteEl = document.getElementById('f9ModalNoDiscNote');
+        if (noDiscNoteEl) {
+            if (noDiscCount > 0) {
+                noDiscNoteEl.textContent = `🚫 ${noDiscCount} item(s) marked No Discount (excluded from discount).`;
+                noDiscNoteEl.style.display = 'block';
+            } else {
+                noDiscNoteEl.style.display = 'none';
+            }
+        }
     }
 
     function handleF9DiscountKeyDown(event) {
