@@ -930,7 +930,7 @@
                         <div class="billing-grand-amount">
                             Grand Total: ₹ <span id="billGrandTotal">0.00</span>
                         </div>
-                        <button type="button" class="btn btn-success" style="width:auto; padding:7px 16px; font-size:13.5px;" onclick="startBillCheckoutFlow()">🖨️ Save Bill & Print [F9]</button>
+                        <button type="button" class="btn btn-success" style="width:auto; padding:7px 16px; font-size:13.5px;" onclick="startBillCheckoutFlow()">🖨️ Print / 💬 WhatsApp [F9]</button>
                     </div>
                 </div>
             </div>
@@ -1619,7 +1619,7 @@
 <div id="f9DiscountModal" class="modal" style="z-index: 500;">
     <div class="modal-content" style="max-width:440px; border:3px solid #0f766e;">
         <div class="modal-header" style="background:#f0fdfa; margin:-22px -22px 14px -22px; padding:14px 20px; border-radius:9px 9px 0 0;">
-            <h3 style="font-size:16px; color:#0f766e;">🏷️ Discount & Bill Print [F9]</h3>
+            <h3 style="font-size:16px; color:#0f766e;">🏷️ Discount, Print &amp; WhatsApp [F9]</h3>
             <button type="button" class="close-btn" onclick="closeF9DiscountModal()">&times;</button>
         </div>
 
@@ -1656,16 +1656,26 @@
         </div>
 
         <div class="form-group">
-            <label style="color:#b45309; font-weight:bold; font-size:13px;">Discount (%) — Need discount? (Enter 0 or press Enter to skip):</label>
+            <label style="color:#b45309; font-weight:bold; font-size:13px;">Discount (%) — Need discount? (Enter 0 or press Enter to Print):</label>
             <input type="number" id="f9DiscountInput" value="0" min="0" max="100" step="0.5"
                 style="font-size:22px; font-weight:bold; text-align:center; border:2.5px solid #0f766e; color:#0f766e; padding:8px;"
                 oninput="onF9DiscountLiveChange(this.value)"
                 onkeydown="handleF9DiscountKeyDown(event)">
         </div>
 
-        <div style="display:flex; gap:8px; margin-top:12px;">
-            <button type="button" id="btnConfirmF9Print" class="btn btn-success" style="flex:1.4; font-size:14px; padding:11px;" onclick="confirmF9DiscountAndPrint()">🖨️ Enter = Print Bill</button>
-            <button type="button" class="btn btn-warning" style="flex:0.8; font-size:13px; padding:11px;" onclick="closeF9DiscountModal()">Esc = Back</button>
+        <div class="form-group" style="margin-bottom:8px;">
+            <label style="color:#15803d; font-weight:bold; font-size:12.5px;">💬 WhatsApp No (Optional — Leave blank to pick contact directly in WhatsApp):</label>
+            <input type="tel" id="f9WhatsAppPhoneInput" inputmode="numeric" maxlength="15" placeholder="OPTIONAL: 10-DIGIT NO (OR LEAVE BLANK)"
+                style="font-size:15px; font-weight:bold; text-align:center; border:2px solid #25D366; background:#f0fdf4; color:#15803d; padding:7px;"
+                oninput="this.value = this.value.replace(/[^\d+]/g, ''); const e=document.getElementById('f9WhatsAppError'); if(e) e.textContent='';"
+                onkeydown="handleF9WhatsAppPhoneKeyDown(event)">
+            <div id="f9WhatsAppError" style="color:#dc2626; font-size:11.5px; font-weight:bold; text-align:center; min-height:15px; margin-top:3px;"></div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+            <button type="button" id="btnConfirmF9Print" class="btn btn-primary" style="flex:1.1; min-width:130px; font-size:13.5px; padding:10px;" onclick="confirmF9DiscountAndPrint()">🖨️ Print Bill [Enter]</button>
+            <button type="button" id="btnConfirmF9WhatsApp" class="btn btn-success" style="flex:1.1; min-width:130px; font-size:13.5px; padding:10px; background:#16a34a;" onclick="confirmF9DiscountAndWhatsApp()">💬 WhatsApp Bill</button>
+            <button type="button" class="btn btn-warning" style="flex:0.6; min-width:85px; font-size:12.5px; padding:10px;" onclick="closeF9DiscountModal()">Esc</button>
         </div>
     </div>
 </div>
@@ -5303,7 +5313,170 @@
         executeDirectPrint(record);
     }
 
-    function saveAndCompleteBill() {
+    function normalizeWhatsAppPhone(rawPhone) {
+        const digits = String(rawPhone || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.length === 10) return '91' + digits;
+        if (digits.length === 11 && digits.startsWith('0')) return '91' + digits.slice(1);
+        if (digits.length >= 11 && digits.length <= 15) return digits;
+        return '';
+    }
+
+    function buildWhatsAppBillText(billData) {
+        const storeName = (
+            pharmacyStoreName ||
+            safeGetItem('pharmacy_store_name') ||
+            document.getElementById('storeNameSettingInput')?.value ||
+            'SHIFA MEDICAL'
+        ).trim().toUpperCase();
+
+        const storeAddr = (
+            pharmacyStoreAddress ||
+            safeGetItem('pharmacy_store_address') ||
+            document.getElementById('storeAddressSettingInput')?.value ||
+            ''
+        ).trim();
+
+        const storePhone = (
+            pharmacyStorePhone ||
+            safeGetItem('pharmacy_store_phone') ||
+            document.getElementById('storePhoneSettingInput')?.value ||
+            ''
+        ).trim();
+
+        const storeDl = (
+            pharmacyStoreDlNo ||
+            safeGetItem('pharmacy_store_dl_no') ||
+            document.getElementById('storeDlNoSettingInput')?.value ||
+            ''
+        ).trim().toUpperCase();
+
+        const formatBillDateShort = (dStr) => {
+            const s = String(dStr || '').trim();
+            const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+        };
+
+        const sep = '━━━━━━━━━━━━━━━━━━';
+        const thinSep = '──────────────────';
+        const lines = [];
+
+        // 1. Store Name FIRST, then Address, then DL No.
+        lines.push(`        🏥 *${storeName}*`);
+        if (storeAddr) {
+            lines.push(`   *${storeAddr}*`);
+        }
+        if (storeDl) {
+            lines.push(`   *DL No: ${storeDl}*`);
+        }
+        if (storePhone) {
+            lines.push(`        📞 *${storePhone}*`);
+        }
+        lines.push(sep);
+
+        const dispDate = formatBillDateShort(billData.date || '');
+        const payMode = String(billData.paymentMode || 'CASH').toUpperCase();
+        const custRaw = String(billData.customer || 'WALK-IN').trim().toUpperCase();
+        const custDisp = custRaw === 'WALK-IN CUSTOMER' ? 'WALK-IN' : custRaw;
+
+        lines.push(`*Bill: #${billData.billNo}*    |    *Date: ${dispDate}*`);
+        lines.push(`*Name: ${custDisp}*    |    *Mode: ${payMode}*`);
+        if (billData.doctor && billData.doctor !== '-') {
+            lines.push(`*Doctor: ${String(billData.doctor).trim().toUpperCase()}*`);
+        }
+        lines.push(thinSep);
+
+        let computedSubTotal = 0;
+        (billData.items || []).forEach((item, idx) => {
+            const amt = Number(item.amount) || 0;
+            computedSubTotal += amt;
+            const rate = Number(item.unitPrice) || 0;
+            const medName = String(item.name || '').trim().toUpperCase();
+            lines.push(`*${idx + 1}. ${medName}*`);
+            const detailParts = [];
+            if (item.batch && item.batch !== '-') detailParts.push(`Batch: ${item.batch}`);
+            if (item.exp && item.exp !== '-') detailParts.push(`Exp: ${item.exp}`);
+            const subLine = detailParts.length > 0 ? ` (${detailParts.join(', ')})` : '';
+            lines.push(`   *Qty: ${item.qty} × ₹${rate.toFixed(2)} = ₹${amt.toFixed(2)}*${subLine}`);
+        });
+
+        const taxVal = Number(billData.taxableTotal ?? billData.taxable ?? 0);
+        const gstVal = Number(billData.gstTotal ?? billData.gst ?? 0);
+        const netVal = Number(billData.grandTotal ?? billData.total ?? 0);
+        const subTotalVal = Number(billData.subTotal ?? computedSubTotal);
+
+        let discPct = Number(billData.discountPercent);
+        if (isNaN(discPct) && billData.discount && billData.discount !== '-') {
+            discPct = parseFloat(String(billData.discount).replace(/[^\d.]/g, '')) || 0;
+        }
+        if (isNaN(discPct)) discPct = 0;
+
+        let discAmt = Number(billData.discountAmount);
+        if (isNaN(discAmt)) {
+            discAmt = Math.max(0, +(subTotalVal - netVal).toFixed(2));
+        }
+
+        lines.push(thinSep);
+        if (discPct > 0 && discAmt > 0.005) {
+            lines.push(`*Sub-Total : ₹${subTotalVal.toFixed(2)}*`);
+            lines.push(`*Discount (${discPct}%) : -₹${discAmt.toFixed(2)}*`);
+        }
+        if (taxVal > 0) {
+            lines.push(`*Taxable : ₹${taxVal.toFixed(2)}*`);
+        }
+        if (gstVal > 0) {
+            lines.push(`*GST (Incl.) : ₹${gstVal.toFixed(2)}*`);
+        }
+        lines.push(sep);
+        lines.push(`💰 *NET PAYABLE : ₹${netVal.toFixed(2)}*`);
+        lines.push(sep);
+        lines.push('   🙏 *Thank You!*');
+        lines.push('   *Wish You a Speedy Recovery!*');
+
+        return lines.join('\n');
+    }
+
+    function executeWhatsAppSend(billData, rawPhone) {
+        const cleanInput = String(rawPhone || '').trim();
+        const waPhone = cleanInput ? normalizeWhatsAppPhone(cleanInput) : '';
+        if (cleanInput && !waPhone) {
+            alert('⚠️ Invalid phone number! Enter a valid 10-digit number or leave blank to pick a contact in WhatsApp.');
+            return false;
+        }
+        const msgText = buildWhatsAppBillText(billData);
+        const waUrl = waPhone
+            ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msgText)}`
+            : `https://wa.me/?text=${encodeURIComponent(msgText)}`;
+
+        // Works on both PC Desktop (opens WhatsApp Desktop / Web) & Mobile (opens WhatsApp App)
+        const opened = window.open(waUrl, '_blank');
+        if (!opened) {
+            window.location.href = waUrl;
+        }
+        return true;
+    }
+
+    function whatsappHistoryBill(historyIndex) {
+        if (currentLoggedInRole !== 'ADMIN') return alert('⛔ Admin access required!');
+        const record = salesHistory[historyIndex];
+        if (!record) return alert("Bill record not found!");
+        const entered = prompt(`💬 Enter Customer WhatsApp Number for Bill #${record.billNo}
+(Leave BLANK & click OK to choose contact directly in WhatsApp):`, record.customerPhone || '');
+        if (entered === null) return;
+        const trimmed = entered.trim();
+        let cleanWa = '';
+        if (trimmed) {
+            cleanWa = normalizeWhatsAppPhone(trimmed);
+            if (!cleanWa) {
+                return alert('⚠️ Invalid phone number! Enter a valid 10-digit number or leave blank.');
+            }
+            record.customerPhone = cleanWa;
+            safeSetItem('pharmacy_sales_history', JSON.stringify(salesHistory));
+        }
+        executeWhatsAppSend(record, cleanWa);
+    }
+
+    function saveAndCompleteBill(options = {}) {
         if (currentBillItems.length === 0) return alert('Please add at least one item to the bill.');
         isSavingLocally = true;
         
@@ -5338,10 +5511,14 @@
         const actualDiscAmt = Math.max(0, +(undiscountedTotal - gTotal).toFixed(2));
         const effectiveDiscPct = (discGiven > 0 && actualDiscAmt > 0.005) ? discGiven : 0;
 
+        const billAction = (options && options.action) ? options.action : 'print';
+        const customerWaPhone = (options && options.phone) ? normalizeWhatsAppPhone(options.phone) : '';
+
         const newBillRecord = {
             billNo: bNo,
             date: bDate,
             customer: cName,
+            customerPhone: customerWaPhone,
             doctor: dName,
             paymentMode: pMode,
             items: billSavedItems,
@@ -5388,11 +5565,17 @@
             nextMed.select();
         }
 
-        executeDirectPrint({
-            billNo: bNo, date: bDate, customer: cName, doctor: dName, paymentMode: pMode,
+        const finalBillPayload = {
+            billNo: bNo, date: bDate, customer: cName, customerPhone: customerWaPhone, doctor: dName, paymentMode: pMode,
             items: billSavedItems, subTotal: +undiscountedTotal.toFixed(2), taxableTotal, gstTotal, gstBuckets,
             discountPercent: effectiveDiscPct, discountAmount: effectiveDiscPct > 0 ? actualDiscAmt : 0, grandTotal: gTotal
-        });
+        };
+
+        if (billAction === 'whatsapp') {
+            executeWhatsAppSend(finalBillPayload, customerWaPhone);
+        } else {
+            executeDirectPrint(finalBillPayload);
+        }
 
         setTimeout(() => {
             resetPageScrollToTop();
@@ -6904,7 +7087,7 @@ This product name will no longer appear in Stock or Search. Proceed?`;
                     <td style="text-align:left;">${bill.customer || '-'}</td>
                     <td>${bill.paymentMode || 'CASH'}</td>
                     <td style="font-weight:bold;">₹${amt.toFixed(2)}</td>
-                    <td><button type="button" class="btn-reprint" onclick="reprintHistoryBill(${originalIdx})">🖨️ PDF</button></td>
+                    <td style="white-space:nowrap;"><div style="display:inline-flex; gap:4px; align-items:center;"><button type="button" class="btn-reprint" onclick="reprintHistoryBill(${originalIdx})">🖨️ PDF</button><button type="button" class="btn-reprint" style="background:#16a34a;" onclick="whatsappHistoryBill(${originalIdx})">💬 WA</button></div></td>
                 </tr>`;
             }).join('');
 
@@ -7621,6 +7804,10 @@ This product name will no longer appear in Stock or Search. Proceed?`;
 
         document.getElementById('f9ModalItemCount').textContent = currentBillItems.length;
         document.getElementById('f9ModalSubTotal').textContent = rawSub.toFixed(2);
+        const waInp = document.getElementById('f9WhatsAppPhoneInput');
+        const waErr = document.getElementById('f9WhatsAppError');
+        if (waInp) waInp.value = '';
+        if (waErr) waErr.textContent = '';
         onF9DiscountLiveChange(currentDisc);
 
         modal.style.display = 'block';
@@ -7690,6 +7877,13 @@ This product name will no longer appear in Stock or Search. Proceed?`;
     }
 
     function handleF9DiscountKeyDown(event) {
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            event.stopPropagation();
+            const waInp = document.getElementById('f9WhatsAppPhoneInput');
+            if (waInp) { waInp.focus({ preventScroll: true }); waInp.select(); }
+            return;
+        }
         if (event.key === 'Enter' || event.code === 'NumpadEnter' || event.keyCode === 13) {
             event.preventDefault();
             event.stopPropagation();
@@ -7704,13 +7898,59 @@ This product name will no longer appear in Stock or Search. Proceed?`;
         }
     }
 
+    function handleF9WhatsAppPhoneKeyDown(event) {
+        if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            event.stopPropagation();
+            const discInp = document.getElementById('f9DiscountInput');
+            if (discInp) { discInp.focus({ preventScroll: true }); discInp.select(); }
+            return;
+        }
+        if (event.key === 'Enter' || event.code === 'NumpadEnter' || event.keyCode === 13) {
+            event.preventDefault();
+            event.stopPropagation();
+            confirmF9DiscountAndWhatsApp();
+        } else if (event.key === 'Escape' || event.keyCode === 27) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeF9DiscountModal();
+        }
+    }
+
     function confirmF9DiscountAndPrint() {
         const discInp = document.getElementById('f9DiscountInput');
         if (discInp) onF9DiscountLiveChange(discInp.value);
         const modal = document.getElementById('f9DiscountModal');
         if (modal) modal.style.display = 'none';
         flashShortcutToast('🖨️ Saving & Printing Bill...');
-        saveAndCompleteBill();
+        saveAndCompleteBill({ action: 'print' });
+    }
+
+    function confirmF9DiscountAndWhatsApp() {
+        const discInp = document.getElementById('f9DiscountInput');
+        if (discInp) onF9DiscountLiveChange(discInp.value);
+
+        const waInp = document.getElementById('f9WhatsAppPhoneInput');
+        const waErr = document.getElementById('f9WhatsAppError');
+        const rawPhone = (waInp ? waInp.value : '').trim();
+        let cleanWa = '';
+
+        if (rawPhone) {
+            cleanWa = normalizeWhatsAppPhone(rawPhone);
+            if (!cleanWa) {
+                if (waErr) waErr.textContent = '⚠️ Invalid number! Enter 10 digits or leave blank to pick contact in WhatsApp.';
+                if (waInp) {
+                    waInp.focus({ preventScroll: true });
+                    waInp.select();
+                }
+                return;
+            }
+        }
+
+        const modal = document.getElementById('f9DiscountModal');
+        if (modal) modal.style.display = 'none';
+        flashShortcutToast('💬 Saving & Opening WhatsApp...');
+        saveAndCompleteBill({ action: 'whatsapp', phone: cleanWa });
     }
 
     // ==========================================
